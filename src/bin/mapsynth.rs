@@ -29,6 +29,7 @@
 //! `mapsynth holo-fit --target FILE.mstat [--kind obsidian|basalt|teal_mineral|quartz|wind_sand|fissured_basalt|cracked_playa|gravel_alluvium|auto] [--size 48] [--tile-m 0.12] [--passes 3] --out DIR`
 //!     fit crystal parameters to a target `.mstat 1` fingerprint and write `fit_report.txt`,
 //!     `fitted_{diff,nor_gl,rough,disp}.png`, and `fitted.mstat`.
+//! Short aliases: `crystal`, `pcb`, `weave`, `terrain`, `stats` map to their `holo-*` equivalents.
 //! `mapsynth list` list shipped presets with their scores.
 use mapsynth::*;
 use std::path::PathBuf;
@@ -43,8 +44,17 @@ fn main() {
         }
         return;
     }
-    if cmd.starts_with("holo-") {
-        if let Err(err) = run_holo_cmd(cmd, &args[2..]) {
+    let holo_cmd = match cmd {
+        "crystal" => Some("holo-crystal"),
+        "pcb" => Some("holo-pcb"),
+        "weave" => Some("holo-weave"),
+        "terrain" => Some("holo-terrain"),
+        "stats" => Some("holo-stats"),
+        c if c.starts_with("holo-") => Some(c),
+        _ => None,
+    };
+    if let Some(hcmd) = holo_cmd {
+        if let Err(err) = run_holo_cmd(hcmd, &args[2..]) {
             eprintln!("error: {err}");
             std::process::exit(1);
         }
@@ -55,7 +65,7 @@ fn main() {
         "gen" | "ab" | "preset" | "oracle" | "cards" | "relief3d" | "marks" | "fit"
     ) {
         eprintln!(
-            "error: unknown command '{cmd}' (expected gen|ab|list|preset|oracle|cards|relief3d|marks|fit|holo-crystal|holo-pcb|holo-weave|holo-terrain|holo-stats|holo-fit)"
+            "error: unknown command '{cmd}' (expected gen|ab|list|preset|oracle|cards|relief3d|marks|fit|crystal|pcb|weave|terrain|stats|holo-crystal|holo-pcb|holo-weave|holo-terrain|holo-stats|holo-fit)"
         );
         std::process::exit(1);
     }
@@ -881,6 +891,6 @@ fn run_holo_cmd(cmd: &str, rest: &[String]) -> Result<(), String> {
             }
             Ok(())
         }
-        other => Err(format!("unknown holo command '{other}' (expected holo-crystal|holo-pcb|holo-weave|holo-stats|holo-fit)")),
+        other => Err(format!("unknown holo command '{other}' (expected holo-crystal|holo-pcb|holo-weave|holo-terrain|holo-stats|holo-fit)")),
     }
 }

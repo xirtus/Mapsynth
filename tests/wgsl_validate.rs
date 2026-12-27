@@ -274,4 +274,52 @@ mod naga_ci_wall {
             validate_wgsl(name, src);
         }
     }
+
+    #[test]
+    fn all_remaining_wgsl_shaders_pass_strict_naga_validation() {
+        let tools = mapsynth::solid::TOOLS_WGSL;
+        let earth = format!("{tools}\n{}", mapsynth::earth::EARTH_WGSL);
+        let snow = format!("{tools}\n{}", mapsynth::snow::SNOW_WGSL);
+        let hide = format!("{tools}\n{}", mapsynth::hide::hide_wgsl());
+        // cloth_wgsl() embeds knit_wgsl() (knit.wgsl) before cloth.wgsl.
+        let cloth_and_knit = format!("{tools}\n{}", mapsynth::cloth::cloth_wgsl());
+        let pile = format!("{tools}\n{}", mapsynth::pile::pile_wgsl());
+        let horizon_bake = include_str!("../src/shaders/horizon_bake.wgsl");
+        let horizon_sun = format!(
+            "@group(0) @binding(0) var<storage, read> horizon: array<u32>;\n{}",
+            mapsynth::horizon_gpu::HORIZON_SUN_WGSL
+        );
+        let trace_bake_raw = include_str!("../src/shaders/trace_bake.wgsl");
+        let trace_bake = format!(
+            "{}{}{trace_bake_raw}",
+            mapsynth::trace_gpu::TRACE_BINDINGS_WGSL,
+            mapsynth::trace_gpu::TRACE_WGSL
+        );
+        let trace_bake_head = &trace_bake_raw[..trace_bake_raw
+            .find("@fragment fn draw")
+            .expect("trace_bake.wgsl defines @fragment fn draw")];
+        let trace_mips = format!(
+            "{trace_bake_head}{}",
+            include_str!("../src/shaders/trace_mips.wgsl")
+        );
+        let trace_squeeze = include_str!("../src/shaders/trace_squeeze.wgsl");
+
+        let remaining: &[(&str, &str)] = &[
+            ("tools.wgsl", tools),
+            ("solid.wgsl (TOOLS_WGSL + solid.wgsl)", mapsynth::solid::SOLID_WGSL),
+            ("earth.wgsl (TOOLS_WGSL + earth.wgsl)", &earth),
+            ("snow.wgsl (TOOLS_WGSL + snow.wgsl)", &snow),
+            ("hide.wgsl (TOOLS_WGSL + hide_wgsl)", &hide),
+            ("cloth.wgsl + knit.wgsl (TOOLS_WGSL + cloth_wgsl)", &cloth_and_knit),
+            ("pile.wgsl (TOOLS_WGSL + pile_wgsl)", &pile),
+            ("horizon_bake.wgsl", horizon_bake),
+            ("horizon_sun.wgsl", &horizon_sun),
+            ("trace.wgsl + trace_bake.wgsl", &trace_bake),
+            ("trace_mips.wgsl", &trace_mips),
+            ("trace_squeeze.wgsl", trace_squeeze),
+        ];
+        for &(name, src) in remaining {
+            validate_wgsl(name, src);
+        }
+    }
 }

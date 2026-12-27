@@ -1,0 +1,13 @@
+{
+  "name": "teal_mineral_crystal",
+  "grain_radius_m": 0.013000,
+  "aspect": [1.0000, 0.9200, 0.8600],
+  "cleavage_planes": 3,
+  "angularity": 0.9000,
+  "face_rough": 0.1600,
+  "glint_density": 0.8800,
+  "wet_darken": 0.6200,
+  "color_a": [0.0300, 0.2450, 0.2650],
+  "color_b": [0.1400, 0.5600, 0.5450],
+  "min_px": 1.500
+}

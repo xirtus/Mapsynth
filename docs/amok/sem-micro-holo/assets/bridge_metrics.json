@@ -1,0 +1,127 @@
+{
+  "resolution": 256,
+  "materials": [
+    {
+      "name": "smooth_sine",
+      "size_m": 0.1200,
+      "bake_ms_256": 0.59,
+      "slope_mean": 1.12276,
+      "slope_std": 0.88059,
+      "slope_skew": -0.17174,
+      "slope_kurtosis": 2.6250,
+      "rough_mean": 0.3500,
+      "rough_std": 0.0000,
+      "euler_mid": -136.000,
+      "perim_mid": 33.750,
+      "dist_from_sine": 0.0000
+    },
+    {
+      "name": "crystal_obsidian",
+      "size_m": 0.1200,
+      "bake_ms_256": 21.69,
+      "slope_mean": 1.13020,
+      "slope_std": 1.35097,
+      "slope_skew": -0.42874,
+      "slope_kurtosis": 15.0034,
+      "rough_mean": 0.1625,
+      "rough_std": 0.0658,
+      "euler_mid": -73.000,
+      "perim_mid": 22.953,
+      "dist_from_sine": 3.8835
+    },
+    {
+      "name": "crystal_basalt",
+      "size_m": 0.1200,
+      "bake_ms_256": 16.48,
+      "slope_mean": 1.01450,
+      "slope_std": 1.16398,
+      "slope_skew": 0.44637,
+      "slope_kurtosis": 11.0687,
+      "rough_mean": 0.6586,
+      "rough_std": 0.0675,
+      "euler_mid": -15.000,
+      "perim_mid": 17.328,
+      "dist_from_sine": 3.9732
+    },
+    {
+      "name": "crystal_teal_mineral",
+      "size_m": 0.1200,
+      "bake_ms_256": 19.83,
+      "slope_mean": 0.46164,
+      "slope_std": 0.41160,
+      "slope_skew": -0.04651,
+      "slope_kurtosis": 5.8715,
+      "rough_mean": 0.2026,
+      "rough_std": 0.0568,
+      "euler_mid": 16.000,
+      "perim_mid": 17.586,
+      "dist_from_sine": 4.8018
+    },
+    {
+      "name": "crystal_quartz",
+      "size_m": 0.1200,
+      "bake_ms_256": 22.75,
+      "slope_mean": 0.78395,
+      "slope_std": 0.78097,
+      "slope_skew": 0.16322,
+      "slope_kurtosis": 10.6956,
+      "rough_mean": 0.2390,
+      "rough_std": 0.0647,
+      "euler_mid": -61.000,
+      "perim_mid": 19.430,
+      "dist_from_sine": 3.7684
+    },
+    {
+      "name": "pcb_emerald_enig",
+      "size_m": 0.0120,
+      "bake_ms_256": 103.18,
+      "slope_mean": 0.09142,
+      "slope_std": 0.12681,
+      "slope_skew": -0.01725,
+      "slope_kurtosis": 111.3876,
+      "rough_mean": 0.2072,
+      "rough_std": 0.0486,
+      "euler_mid": -6.000,
+      "perim_mid": 0.750,
+      "dist_from_sine": 9.0188
+    },
+    {
+      "name": "weave_bedouin_3ply",
+      "size_m": 0.0400,
+      "bake_ms_256": 53.91,
+      "slope_mean": 1.65205,
+      "slope_std": 1.88728,
+      "slope_skew": 0.01543,
+      "slope_kurtosis": 14.3207,
+      "rough_mean": 0.8655,
+      "rough_std": 0.0118,
+      "euler_mid": -279.000,
+      "perim_mid": 17.156,
+      "dist_from_sine": 3.7505
+    }
+  ],
+  "tessera_rtin": [
+    {
+      "name": "crystal_obsidian",
+      "dense_tris": 131072,
+      "rtin_tris": 58404,
+      "rtin_verts": 29715,
+      "meshlets": 913,
+      "max_meshlet_verts": 58,
+      "max_meshlet_tris": 64,
+      "reduction_ratio": 2.24,
+      "build_ms": 12.65
+    },
+    {
+      "name": "crystal_teal_mineral",
+      "dense_tris": 131072,
+      "rtin_tris": 44942,
+      "rtin_verts": 22984,
+      "meshlets": 703,
+      "max_meshlet_verts": 58,
+      "max_meshlet_tris": 64,
+      "reduction_ratio": 2.92,
+      "build_ms": 10.59
+    }
+  ]
+}

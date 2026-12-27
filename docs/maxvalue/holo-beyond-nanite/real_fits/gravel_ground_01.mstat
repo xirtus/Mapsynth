@@ -1,0 +1,19 @@
+# note: decoded 1k PNGs to Netpbm (PGM gray16be / PPM rgb24) via ffmpeg (no Pillow installed)
+# note: height_scale_m=0.058215 m calibrated via OLS fit of full-1K disp gradient to nor_gl slopes (corr_1024=0.8267, k_rms_1024=0.0704, k_rms_256=0.0777)
+# note: Poly Haven gravel_ground_01_nor_gl.png (1k) is sRGB-encoded (gAMA=0.45455, raw RGB mean=0.721/0.719); decoded sRGB->linear before distillation (corr_1024 improved +0.3110 -> +0.8267)
+# source: https://polyhaven.com/a/gravel_ground_01
+# license: CC0
+mstat 1
+name gravel_ground_01
+size_m 3.000000
+slope 0.082583 0.075481 0.040397 12.909031
+rough 0.868884 0.019909
+azimuth 0.030630 0.027836 0.026860 0.027818 0.032107 0.037899 0.052350 0.074928 0.098293 0.119159 0.122157 0.107458 0.089568 0.063446 0.050216 0.039276
+tilt 0.875824 0.116776 0.006897 0.000473 0.000031 0.000000 0.000000 0.000000
+relief 0.258242 0.349203 0.412350 0.456960 0.495012 0.531656 0.578143 0.646797
+octaves 0.005697 0.001632 0.000802 0.000457
+mink 0.15 0.992111 1.882812 -18.000000
+mink 0.30 0.888519 12.375000 -12.000000
+mink 0.50 0.419769 30.703125 -41.000000
+mink 0.70 0.016205 4.687500 78.000000
+mink 0.85 0.000137 0.093750 4.000000

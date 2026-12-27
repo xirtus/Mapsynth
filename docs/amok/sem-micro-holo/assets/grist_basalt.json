@@ -1,0 +1,13 @@
+{
+  "name": "basalt_gravel",
+  "grain_radius_m": 0.016000,
+  "aspect": [1.0000, 0.8200, 0.6800],
+  "cleavage_planes": 5,
+  "angularity": 0.7400,
+  "face_rough": 0.6000,
+  "glint_density": 0.3000,
+  "wet_darken": 0.4200,
+  "color_a": [0.0850, 0.0900, 0.0980],
+  "color_b": [0.1650, 0.1620, 0.1550],
+  "min_px": 1.500
+}

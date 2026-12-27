@@ -1,0 +1,30 @@
+# `/cynic` Brutal 8-Lens Structural Trial — `holo-beyond-nanite`
+
+- **Repo:** `/Users/xmacbookm5/Projects/mapsynth-amok` (`amok/sem-micro-holo`)
+- **Date:** 2026-12-26
+- **Rule:** Zero compliments, zero fluff. Only blockers backed by live facts.
+
+## Ranked Indictment Sheet
+
+| # | Lens | Blocker (Evidence) | Own vs. MOAT | What It Keeps Impossible | Exact Unblocking Cut | Proof / Metric |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | **Coupling / Wiring** | `grist_bridge::GristGrainPacked` `packed[0..3]` payload differs from `foreplay-iguazu/shaders/grist.wgsl:143` (`[speed, oct_vel, oct_up, wet_tone_open_heaped]` vs `[oct_normal, rgb8_wet, seed, shape]`). | Own | Live zero-copy draw of `Iguazu::Grist::grind()` GPU buffers using `grist_crystal_draw.wgsl` inside `foreplay-render`. | Land a 40-line `grist_crystal_pack.wgsl` compute adapter (or unify `packed[0..3]` schema across `xirtus/iguazu` + `mapsynth`) in `NEXT_WAVE` once `fp-engine` WIP clears. | `0` adapter mismatch bytes; live `Grist` draw receipt. |
+| 2 | **Verification Blindness** | Zero live **GPU shader frame-time** receipts for `crystal.wgsl`, `pcb.wgsl`, `weave_micro.wgsl`, or `grist_crystal_draw.wgsl` — all timings today are Apple Silicon CPU `macos/aarch64` only. | Own | Knowing whether 24-step ray-march + 12-step shadow fits inside a `1.5 ms` 1080p/4K GPU budget on integrated/Steam Deck GPUs. | Build a small `--features gpu` headless `wgpu` timestamp bench running all 5 WGSL shaders at `1920×1080`. | Measured GPU p50/p99 ms on Metal & Vulkan. |
+| 3 | **Escapeless Incumbent Trap** | Unreal Nanite's `50M-poly` scanned mesh pipeline must stream gigabytes of static triangle pages and Megascans textures; Niagara must emit/simulate fine loose grains one-by-one. | **MOAT** | — | Keep refusing to clone Megascans streaming; weaponize `1,121 B` math bundles + `Grist` 1,024× expansion + live mutable interiors (`earth`/`solid`). | `44,899×` smaller than 4K BC, `52,441×` smaller than `1024²` mesh. |
+| 4 | **Sacred Cow / Duplication** | `src/shaders/crystal.wgsl`, `pcb.wgsl`, `weave_micro.wgsl` still inline local noise/Fresnel/GGX helpers instead of composing `OPTICS_WGSL` directly (`crystal_holo3d.rs` already switched). | Own | One-place optical upgrades (e.g., adding spectral dispersion or polarimetry across every material at once). | Compose `OPTICS_WGSL` prefix into all 3 shader constants and delete redundant local GGX/Fresnel code in `NEXT_WAVE`. | Single optical authority; `naga` CI wall stays green. |
+| 5 | **False Ceiling / Data Loop** | `holo_fit` is proven on synthetic/mismatched targets (`64.1%` drop), **not yet run over 50+ real CC0 downloads** from `gvecchio/MatSynth`, `Digital Rocks Portal`, `cigRockSEM`, and `Cornell ctcloth`. | Own | Knowing which statistical modes (`conchoidal`, `crazing`, `fr4_weave`, `ply_twist`) still systematically miss real-world SEM/micro-CT scans. | Run `scripts/distill_datasets.py --batch` offline on 50 CC0 samples → feed `.mstat 1` to `mapsynth holo-fit --kind auto` → publish residuals table. | Real-scan `distance` ≤ `1.5` across ≥80% of sample pack. |
+| 6 | **Hardware Betrayal / Bench Label** | `examples/nanite_vs_holo_bench.rs` prints `(1 thr)` on `pcb::bake` & `weave_micro::bake` even though Gold-3 parallelized both across 10 cores. | Own | Clean honest throughput attribution in JSON/stdout receipts. | Fix label string to read `threads` dynamically in the next sweep (minor P2). | Zero stale labels in bench receipt. |
+| 7 | **Premortem (4 Hours / 6 Months)** | *What kills this?* Two things: (a) **Fork drift** between `fp-engine` (old `matsynth`), `foreplay` (`mapsynth 758c3d0`), `matsynth-checkout` (`daf0bd2`), and `mapsynth-amok` (`amok/sem-micro-holo`); (b) **Pretty CPU proofs that never render inside a real Foreplay game frame**. | Own | Compounding adoption across Flora, Fernbank, Causeway, and Oxide. | Open one clean PR merging `amok/sem-micro-holo` → `xirtus/mapsynth` `main`, then bump `foreplay` & `fp-engine` pins once WIP clears. | Single `mapsynth` SHA across all checkouts. |
+| 8 | **Competitor Red-Team (90 Days)** | A ruthless rival 24/7 fleet ships **one click "scan/photo → real-time 120 FPS WebGPU parallax+ray-march material with downloadable single-file WGSL"** on a live browser playground, while we keep awesome prototypes split across local worktrees. | Own | Distribution, viral demo velocity, and instant developer adoption. | Build a zero-install WebGPU/WASM demo wrapping `crystal.wgsl` + `pcb.wgsl` + `weave_micro.wgsl` + `optics.wgsl` + `mapsynth holo-fit`. | Live playable URL + `< 200 KB` WASM bundle. |
+
+## Closing Verdict
+
+```text
+VERDICT: Engine-core math, fitting, optics, CLI, and strict naga WGSL validation now outperform static scans by 44,899x–164,629x on bytes; the sole real ceiling left is wiring these verified modules into a live GPU frame (Foreplay/Iguazu) and closing the real-scan dataset calibration loop.
+PREMORTEM_TOP_KILLER: Four-way repo/pin drift across fp-engine/foreplay/matsynth-checkout/mapsynth-amok + CPU-only proofs staying unshipped in a live game frame; tripwire = single PR merge to xirtus/mapsynth + pin bump.
+COMPETITOR_KILL_SHOT: A rival ships a zero-install WebGPU playground turning any photo into 120 FPS ray-marched WGSL; counter = ship our own tiny WASM/WebGPU Matter Lab playground on top of the 110.6 KiB shader suite.
+OWN_CUTS_MADE: 12 real gaps closed across Waves 1–3 (pcb::look 14.97x faster, pcb::bake 33.18x, crystal_holo3d 5.76x, crystal::look 2.66–3.68x, RTIN 3.86–4.46x, weave::bake 5.71x; +0 Cargo deps).
+INCUMBENT_MOATS: Static gigabyte Nanite triangle-page streaming & Megascans disk bloat + Niagara explicit loose-grain simulation.
+STILL_BLOCKED: Live `fp-engine` pin sync / `Iguazu::Grist` GPU draw wiring (waiting on unrelated active WIP in `fp-engine`) and offline multi-GB dataset download.
+NEXT_BEST_MOVE: megawave+amok — (1) merge `amok/sem-micro-holo` PR into `xirtus/mapsynth`, (2) add headless `--features gpu` 1080p shader frame-time bench + `grist_crystal_pack.wgsl`, (3) run real CC0 batch fit over `gvecchio/MatSynth` + `Digital Rocks Portal`.
+```

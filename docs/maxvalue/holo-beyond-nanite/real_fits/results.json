@@ -1,0 +1,502 @@
+{
+  "schema_version": 1,
+  "source_dataset": "Poly Haven (CC0)",
+  "decoder_note": "No Pillow installed; 1K PNGs decoded to Netpbm (PGM gray16be for disp/rough, PPM rgb24 for nor_gl) via ffmpeg. Physical height_scale_m calibrated via OLS fit of full-1K disp gradients to nor_gl slopes.",
+  "fit_settings": {
+    "kind": "auto",
+    "size": 64,
+    "passes": 3
+  },
+  "raw_assets_committed": false,
+  "scans": [
+    {
+      "stem": "dark_rock",
+      "name": "Dark Rock",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/dark_rock",
+      "dimensions_mm": [
+        2421.1976528167725,
+        2421.199083328247
+      ],
+      "size_m": 2.421198,
+      "height_scale_m": 0.091761,
+      "disp_nor_corr_1024": 0.776,
+      "nor_gl_srgb_fix": false,
+      "target_stats": {
+        "name": "dark_rock",
+        "size_m": 2.421198,
+        "slope_mean": 0.14978,
+        "slope_std": 0.17843,
+        "slope_skew": -0.935828,
+        "slope_kurtosis": 30.864644,
+        "rough_mean": 0.797368,
+        "rough_std": 0.049638,
+        "euler_mid": -27.0,
+        "source": "https://polyhaven.com/a/dark_rock",
+        "license": "CC0"
+      },
+      "real_scale_fit": {
+        "initial_dist": 6.7183,
+        "final_dist": 5.5247,
+        "reduction_pct": 17.8,
+        "evals": 24,
+        "kind": "basalt",
+        "params": {
+          "grain_scale_m": 0.12,
+          "relief_m": 0.03605,
+          "crack_density": 1.0,
+          "wet": 0.0,
+          "wear": 0.0,
+          "seed": 202
+        },
+        "tile_m": 2.421198,
+        "elapsed_ms": 27.3,
+        "residual_terms": {
+          "slope_mean": 0.0487,
+          "slope_std": 0.0119,
+          "slope_skew": 0.2329,
+          "slope_kurtosis": 1.7175,
+          "azimuth": 0.1258,
+          "tilt": 0.1766,
+          "relief": 0.1572,
+          "mink_area": 0.1306,
+          "mink_perim": 0.783,
+          "mink_euler": 1.3659,
+          "octaves": 0.6822,
+          "rough_mean": 0.0816,
+          "rough_std": 0.0107
+        },
+        "residual_check_sum": 5.5246,
+        "achieved_stats": {
+          "name": "basalt",
+          "size_m": 2.421198,
+          "slope_mean": 0.207149,
+          "slope_std": 0.164477,
+          "slope_skew": -0.004359,
+          "slope_kurtosis": 2.723546,
+          "rough_mean": 0.715756,
+          "rough_std": 0.063967,
+          "euler_mid": -69.0,
+          "source": "",
+          "license": ""
+        }
+      },
+      "diagnostic_tile_025m_fit": {
+        "initial_dist": 5.8428,
+        "final_dist": 3.0924,
+        "reduction_pct": 47.1,
+        "evals": 35,
+        "kind": "basalt",
+        "params": {
+          "grain_scale_m": 0.12,
+          "relief_m": 0.010458,
+          "crack_density": 0.895,
+          "wet": 0.0,
+          "wear": 0.0625,
+          "seed": 202
+        },
+        "tile_m": 0.25,
+        "elapsed_ms": 68.23,
+        "residual_terms": {
+          "slope_mean": 0.0066,
+          "slope_std": 0.0018,
+          "slope_skew": 0.3589,
+          "slope_kurtosis": 0.7485,
+          "azimuth": 0.1598,
+          "tilt": 0.1403,
+          "relief": 0.1036,
+          "mink_area": 0.0836,
+          "mink_perim": 0.4815,
+          "mink_euler": 0.719,
+          "octaves": 0.1378,
+          "rough_mean": 0.1252,
+          "rough_std": 0.0258
+        },
+        "residual_check_sum": 3.0924,
+        "achieved_stats": {
+          "name": "basalt",
+          "size_m": 0.25,
+          "slope_mean": 0.157362,
+          "slope_std": 0.180579,
+          "slope_skew": 0.4996,
+          "slope_kurtosis": 11.501131,
+          "rough_mean": 0.672121,
+          "rough_std": 0.084,
+          "euler_mid": -6.0,
+          "source": "",
+          "license": ""
+        }
+      }
+    },
+    {
+      "stem": "gravel_ground_01",
+      "name": "Gravel Ground 01",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/gravel_ground_01",
+      "dimensions_mm": [
+        3000,
+        3000
+      ],
+      "size_m": 3.0,
+      "height_scale_m": 0.058215,
+      "disp_nor_corr_1024": 0.8267,
+      "nor_gl_srgb_fix": true,
+      "target_stats": {
+        "name": "gravel_ground_01",
+        "size_m": 3.0,
+        "slope_mean": 0.082583,
+        "slope_std": 0.075481,
+        "slope_skew": 0.040397,
+        "slope_kurtosis": 12.909031,
+        "rough_mean": 0.868884,
+        "rough_std": 0.019909,
+        "euler_mid": -41.0,
+        "source": "https://polyhaven.com/a/gravel_ground_01",
+        "license": "CC0"
+      },
+      "real_scale_fit": {
+        "initial_dist": 4.2153,
+        "final_dist": 3.5878,
+        "reduction_pct": 14.9,
+        "evals": 29,
+        "kind": "basalt",
+        "params": {
+          "grain_scale_m": 0.12,
+          "relief_m": 0.027383,
+          "crack_density": 1.0,
+          "wet": 0.0,
+          "wear": 0.0,
+          "seed": 202
+        },
+        "tile_m": 3.0,
+        "elapsed_ms": 40.13,
+        "residual_terms": {
+          "slope_mean": 0.0415,
+          "slope_std": 0.024,
+          "slope_skew": 0.0105,
+          "slope_kurtosis": 1.0588,
+          "azimuth": 0.167,
+          "tilt": 0.0281,
+          "relief": 0.0703,
+          "mink_area": 0.0618,
+          "mink_perim": 0.7044,
+          "mink_euler": 0.7993,
+          "octaves": 0.4692,
+          "rough_mean": 0.1228,
+          "rough_std": 0.0302
+        },
+        "residual_check_sum": 3.5879,
+        "achieved_stats": {
+          "name": "basalt",
+          "size_m": 3.0,
+          "slope_mean": 0.128507,
+          "slope_std": 0.101554,
+          "slope_skew": -0.001648,
+          "slope_kurtosis": 2.702712,
+          "rough_mean": 0.746078,
+          "rough_std": 0.060231,
+          "euler_mid": -112.0,
+          "source": "",
+          "license": ""
+        }
+      },
+      "diagnostic_tile_025m_fit": {
+        "initial_dist": 4.3692,
+        "final_dist": 3.4821,
+        "reduction_pct": 20.3,
+        "evals": 31,
+        "kind": "teal_mineral",
+        "params": {
+          "grain_scale_m": 0.042142,
+          "relief_m": 0.01133,
+          "crack_density": 1.0,
+          "wet": 0.0,
+          "wear": 0.175,
+          "seed": 303
+        },
+        "tile_m": 0.25,
+        "elapsed_ms": 53.1,
+        "residual_terms": {
+          "slope_mean": 0.0131,
+          "slope_std": 0.0102,
+          "slope_skew": 0.0257,
+          "slope_kurtosis": 0.6828,
+          "azimuth": 0.1743,
+          "tilt": 0.025,
+          "relief": 0.1827,
+          "mink_area": 0.1595,
+          "mink_perim": 0.4144,
+          "mink_euler": 1.069,
+          "octaves": 0.1533,
+          "rough_mean": 0.5442,
+          "rough_std": 0.028
+        },
+        "residual_check_sum": 3.4822,
+        "achieved_stats": {
+          "name": "teal_mineral",
+          "size_m": 0.25,
+          "slope_mean": 0.096884,
+          "slope_std": 0.086489,
+          "slope_skew": -0.062583,
+          "slope_kurtosis": 4.924309,
+          "rough_mean": 0.32471,
+          "rough_std": 0.05721,
+          "euler_mid": 21.0,
+          "source": "",
+          "license": ""
+        }
+      }
+    },
+    {
+      "stem": "clean_pebbles",
+      "name": "Clean Pebbles",
+      "authors": [
+        "Dario Barresi",
+        "Charlotte Baglioni"
+      ],
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/clean_pebbles",
+      "dimensions_mm": [
+        2000,
+        2000
+      ],
+      "size_m": 2.0,
+      "height_scale_m": 0.034481,
+      "disp_nor_corr_1024": 0.721,
+      "nor_gl_srgb_fix": false,
+      "target_stats": {
+        "name": "clean_pebbles",
+        "size_m": 2.0,
+        "slope_mean": 0.296843,
+        "slope_std": 0.241032,
+        "slope_skew": -0.003291,
+        "slope_kurtosis": 3.249181,
+        "rough_mean": 0.770569,
+        "rough_std": 0.023849,
+        "euler_mid": -774.0,
+        "source": "https://polyhaven.com/a/clean_pebbles",
+        "license": "CC0"
+      },
+      "real_scale_fit": {
+        "initial_dist": 3.3737,
+        "final_dist": 1.7343,
+        "reduction_pct": 48.6,
+        "evals": 34,
+        "kind": "basalt",
+        "params": {
+          "grain_scale_m": 0.042334,
+          "relief_m": 0.06,
+          "crack_density": 1.0,
+          "wet": 0.16,
+          "wear": 0.0,
+          "seed": 202
+        },
+        "tile_m": 2.0,
+        "elapsed_ms": 101.22,
+        "residual_terms": {
+          "slope_mean": 0.0974,
+          "slope_std": 0.0754,
+          "slope_skew": 0.0002,
+          "slope_kurtosis": 0.1198,
+          "azimuth": 0.018,
+          "tilt": 0.1522,
+          "relief": 0.0744,
+          "mink_area": 0.0661,
+          "mink_perim": 0.4549,
+          "mink_euler": 0.3373,
+          "octaves": 0.3131,
+          "rough_mean": 0.0117,
+          "rough_std": 0.0137
+        },
+        "residual_check_sum": 1.7342,
+        "achieved_stats": {
+          "name": "basalt",
+          "size_m": 2.0,
+          "slope_mean": 0.429541,
+          "slope_std": 0.338159,
+          "slope_skew": -0.002584,
+          "slope_kurtosis": 2.658002,
+          "rough_mean": 0.758829,
+          "rough_std": 0.042138,
+          "euler_mid": -229.0,
+          "source": "",
+          "license": ""
+        }
+      },
+      "diagnostic_tile_025m_fit": {
+        "initial_dist": 2.4299,
+        "final_dist": 1.6489,
+        "reduction_pct": 32.1,
+        "evals": 35,
+        "kind": "basalt",
+        "params": {
+          "grain_scale_m": 0.004,
+          "relief_m": 0.009115,
+          "crack_density": 1.0,
+          "wet": 0.16,
+          "wear": 0.0,
+          "seed": 202
+        },
+        "tile_m": 0.25,
+        "elapsed_ms": 45.34,
+        "residual_terms": {
+          "slope_mean": 0.1564,
+          "slope_std": 0.1276,
+          "slope_skew": 0.0083,
+          "slope_kurtosis": 0.0969,
+          "azimuth": 0.0208,
+          "tilt": 0.0457,
+          "relief": 0.0752,
+          "mink_area": 0.0641,
+          "mink_perim": 0.447,
+          "mink_euler": 0.3324,
+          "octaves": 0.2493,
+          "rough_mean": 0.0112,
+          "rough_std": 0.014
+        },
+        "residual_check_sum": 1.6489,
+        "achieved_stats": {
+          "name": "basalt",
+          "size_m": 0.25,
+          "slope_mean": 0.516378,
+          "slope_std": 0.409951,
+          "slope_skew": -0.036525,
+          "slope_kurtosis": 2.764478,
+          "rough_mean": 0.759365,
+          "rough_std": 0.042542,
+          "euler_mid": -258.0,
+          "source": "",
+          "license": ""
+        }
+      }
+    },
+    {
+      "stem": "sand_01",
+      "name": "Sand 01",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "license": "CC0",
+      "source": "https://polyhaven.com/a/sand_01",
+      "dimensions_mm": [
+        1500,
+        1500
+      ],
+      "size_m": 1.5,
+      "height_scale_m": 0.042759,
+      "disp_nor_corr_1024": 0.6692,
+      "nor_gl_srgb_fix": false,
+      "target_stats": {
+        "name": "sand_01",
+        "size_m": 1.5,
+        "slope_mean": 0.208042,
+        "slope_std": 0.187365,
+        "slope_skew": -0.155096,
+        "slope_kurtosis": 7.97406,
+        "rough_mean": 0.989643,
+        "rough_std": 0.025939,
+        "euler_mid": -38.0,
+        "source": "https://polyhaven.com/a/sand_01",
+        "license": "CC0"
+      },
+      "real_scale_fit": {
+        "initial_dist": 4.8561,
+        "final_dist": 3.1719,
+        "reduction_pct": 34.7,
+        "evals": 24,
+        "kind": "basalt",
+        "params": {
+          "grain_scale_m": 0.12,
+          "relief_m": 0.03605,
+          "crack_density": 1.0,
+          "wet": 0.0,
+          "wear": 0.0,
+          "seed": 202
+        },
+        "tile_m": 1.5,
+        "elapsed_ms": 29.66,
+        "residual_terms": {
+          "slope_mean": 0.0683,
+          "slope_std": 0.0459,
+          "slope_skew": 0.0358,
+          "slope_kurtosis": 0.5772,
+          "azimuth": 0.2734,
+          "tilt": 0.0906,
+          "relief": 0.1103,
+          "mink_area": 0.0909,
+          "mink_perim": 0.447,
+          "mink_euler": 0.6052,
+          "octaves": 0.5082,
+          "rough_mean": 0.2862,
+          "rough_std": 0.033
+        },
+        "residual_check_sum": 3.172,
+        "achieved_stats": {
+          "name": "basalt",
+          "size_m": 1.5,
+          "slope_mean": 0.293372,
+          "slope_std": 0.243188,
+          "slope_skew": -0.012089,
+          "slope_kurtosis": 3.361822,
+          "rough_mean": 0.703491,
+          "rough_std": 0.069927,
+          "euler_mid": -86.0,
+          "source": "",
+          "license": ""
+        }
+      },
+      "diagnostic_tile_025m_fit": {
+        "initial_dist": 3.931,
+        "final_dist": 2.5954,
+        "reduction_pct": 34.0,
+        "evals": 35,
+        "kind": "basalt",
+        "params": {
+          "grain_scale_m": 0.112235,
+          "relief_m": 0.012,
+          "crack_density": 0.67,
+          "wet": 0.0,
+          "wear": 0.4475,
+          "seed": 202
+        },
+        "tile_m": 0.25,
+        "elapsed_ms": 55.93,
+        "residual_terms": {
+          "slope_mean": 0.002,
+          "slope_std": 0.0233,
+          "slope_skew": 0.1503,
+          "slope_kurtosis": 0.0548,
+          "azimuth": 0.2938,
+          "tilt": 0.3145,
+          "relief": 0.1102,
+          "mink_area": 0.0914,
+          "mink_perim": 0.4943,
+          "mink_euler": 0.6369,
+          "octaves": 0.0977,
+          "rough_mean": 0.2871,
+          "rough_std": 0.0391
+        },
+        "residual_check_sum": 2.5954,
+        "achieved_stats": {
+          "name": "basalt",
+          "size_m": 0.25,
+          "slope_mean": 0.210407,
+          "slope_std": 0.215315,
+          "slope_skew": 0.446133,
+          "slope_kurtosis": 7.380304,
+          "rough_mean": 0.702561,
+          "rough_std": 0.078074,
+          "euler_mid": -3.0,
+          "source": "",
+          "license": ""
+        }
+      }
+    }
+  ]
+}

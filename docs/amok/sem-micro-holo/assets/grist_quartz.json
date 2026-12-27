@@ -1,0 +1,13 @@
+{
+  "name": "quartz_crystal",
+  "grain_radius_m": 0.015000,
+  "aspect": [1.0000, 0.6800, 0.6800],
+  "cleavage_planes": 6,
+  "angularity": 0.8600,
+  "face_rough": 0.2000,
+  "glint_density": 0.9200,
+  "wet_darken": 0.7000,
+  "color_a": [0.5800, 0.5650, 0.5400],
+  "color_b": [0.8100, 0.8250, 0.8400],
+  "min_px": 1.500
+}

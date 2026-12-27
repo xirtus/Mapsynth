@@ -1,0 +1,61 @@
+{
+  "adapter_name": "Apple M5",
+  "device_type": "IntegratedGpu",
+  "backend": "Metal",
+  "timestamp_query_supported": true,
+  "primary_timer": "timestamp_query",
+  "timestamp_period_ns": 1.0000,
+  "resolution": [1920, 1080],
+  "total_pixels": 2073600,
+  "warmup_runs": 2,
+  "timed_runs": 10,
+  "holo3d_bake_ms": 3.6962,
+  "holo3d_trace_ms": 30.2120,
+  "holo3d_hiz_dims": [1024, 1024],
+  "grist_pack_100k": {
+    "grain_count": 100000,
+    "primary_timer": "timestamp_query",
+    "primary_ms": {"min": 0.0612, "p50": 0.0622, "p99": 0.0700},
+    "gpu_timestamp_ms": {"min": 0.0612, "p50": 0.0622, "p99": 0.0700},
+    "wall_submit_poll_ms": {"min": 0.3248, "p50": 0.3856, "p99": 1.2752},
+    "grains_per_s": 1608570463,
+    "spot_checks_total": 64,
+    "spot_checks_passed": 64,
+    "max_rgb_lsb_err": 0,
+    "max_wet_lsb_err": 0,
+    "min_normal_dot": 1.000000
+  },
+  "shaders": {
+    "crystal": {
+      "primary_timer": "timestamp_query",
+      "primary_ms": {"min": 13.0267, "p50": 13.2858, "p99": 13.3810},
+      "gpu_timestamp_ms": {"min": 13.0267, "p50": 13.2858, "p99": 13.3810},
+      "wall_submit_poll_ms": {"min": 13.6320, "p50": 13.6877, "p99": 13.8124},
+      "mpix_per_s": 156.08
+    },
+    "pcb": {
+      "primary_timer": "timestamp_query",
+      "primary_ms": {"min": 10.0001, "p50": 12.9961, "p99": 13.3305},
+      "gpu_timestamp_ms": {"min": 10.0001, "p50": 12.9961, "p99": 13.3305},
+      "wall_submit_poll_ms": {"min": 13.2837, "p50": 13.6784, "p99": 24.0608},
+      "mpix_per_s": 159.56
+    },
+    "weave_micro": {
+      "primary_timer": "timestamp_query",
+      "primary_ms": {"min": 3.6010, "p50": 3.6449, "p99": 3.6881},
+      "gpu_timestamp_ms": {"min": 3.6010, "p50": 3.6449, "p99": 3.6881},
+      "wall_submit_poll_ms": {"min": 4.2679, "p50": 11.3943, "p99": 14.8268},
+      "mpix_per_s": 568.91
+    },
+    "crystal_holo3d": {
+      "primary_timer": "timestamp_query",
+      "primary_ms": {"min": 1.9877, "p50": 30.2120, "p99": 31.5082},
+      "gpu_timestamp_ms": {"min": 1.9877, "p50": 30.2120, "p99": 31.5082},
+      "wall_submit_poll_ms": {"min": 31.8529, "p50": 31.9342, "p99": 32.2831},
+      "mpix_per_s": 68.63,
+      "holo3d_bake_ms": 3.6962,
+      "holo3d_trace_ms": 30.2120,
+      "hiz_dims": [1024, 1024]
+    }
+  }
+}

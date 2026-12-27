@@ -11,11 +11,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --release
       - run: cargo run --release -- gen --out out --size 256
-      - run: >-
-          cargo run --release -- crystal obsidian --size 32 --out out_holo &&\
-          cargo run --release -- pcb emerald --size 32 --out out_holo &&\
-          cargo run --release -- weave bedouin --size 32 --out out_holo &&\
-          cargo run --release -- terrain wind_sand --size 32 --out out_holo &&\
+      - run: |
+          cargo run --release -- crystal obsidian --size 32 --out out_holo
+          cargo run --release -- pcb emerald --size 32 --out out_holo
+          cargo run --release -- weave bedouin --size 32 --out out_holo
+          cargo run --release -- terrain wind_sand --size 32 --out out_holo
           cargo run --release -- stats out_holo/obsidian.mstat
   gpu:
     runs-on: ubuntu-latest

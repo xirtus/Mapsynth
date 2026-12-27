@@ -9,16 +9,16 @@
   "total_pixels": 2073600,
   "warmup_runs": 2,
   "timed_runs": 10,
-  "holo3d_bake_ms": 3.6962,
-  "holo3d_trace_ms": 30.2120,
+  "holo3d_bake_ms": 8.1254,
+  "holo3d_trace_ms": 13.0006,
   "holo3d_hiz_dims": [1024, 1024],
   "grist_pack_100k": {
     "grain_count": 100000,
     "primary_timer": "timestamp_query",
-    "primary_ms": {"min": 0.0612, "p50": 0.0622, "p99": 0.0700},
-    "gpu_timestamp_ms": {"min": 0.0612, "p50": 0.0622, "p99": 0.0700},
-    "wall_submit_poll_ms": {"min": 0.3248, "p50": 0.3856, "p99": 1.2752},
-    "grains_per_s": 1608570463,
+    "primary_ms": {"min": 0.0614, "p50": 0.0629, "p99": 0.0634},
+    "gpu_timestamp_ms": {"min": 0.0614, "p50": 0.0629, "p99": 0.0634},
+    "wall_submit_poll_ms": {"min": 0.3695, "p50": 0.5032, "p99": 0.6500},
+    "grains_per_s": 1589408184,
     "spot_checks_total": 64,
     "spot_checks_passed": 64,
     "max_rgb_lsb_err": 0,
@@ -28,33 +28,33 @@
   "shaders": {
     "crystal": {
       "primary_timer": "timestamp_query",
-      "primary_ms": {"min": 13.0267, "p50": 13.2858, "p99": 13.3810},
-      "gpu_timestamp_ms": {"min": 13.0267, "p50": 13.2858, "p99": 13.3810},
-      "wall_submit_poll_ms": {"min": 13.6320, "p50": 13.6877, "p99": 13.8124},
-      "mpix_per_s": 156.08
+      "primary_ms": {"min": 8.7145, "p50": 12.7109, "p99": 13.3923},
+      "gpu_timestamp_ms": {"min": 8.7145, "p50": 12.7109, "p99": 13.3923},
+      "wall_submit_poll_ms": {"min": 13.0957, "p50": 13.1472, "p99": 29.8599},
+      "mpix_per_s": 163.14
     },
     "pcb": {
       "primary_timer": "timestamp_query",
-      "primary_ms": {"min": 10.0001, "p50": 12.9961, "p99": 13.3305},
-      "gpu_timestamp_ms": {"min": 10.0001, "p50": 12.9961, "p99": 13.3305},
-      "wall_submit_poll_ms": {"min": 13.2837, "p50": 13.6784, "p99": 24.0608},
-      "mpix_per_s": 159.56
+      "primary_ms": {"min": 10.9880, "p50": 12.4271, "p99": 12.6381},
+      "gpu_timestamp_ms": {"min": 10.9880, "p50": 12.4271, "p99": 12.6381},
+      "wall_submit_poll_ms": {"min": 12.7612, "p50": 12.8987, "p99": 13.0615},
+      "mpix_per_s": 166.86
     },
     "weave_micro": {
       "primary_timer": "timestamp_query",
-      "primary_ms": {"min": 3.6010, "p50": 3.6449, "p99": 3.6881},
-      "gpu_timestamp_ms": {"min": 3.6010, "p50": 3.6449, "p99": 3.6881},
-      "wall_submit_poll_ms": {"min": 4.2679, "p50": 11.3943, "p99": 14.8268},
-      "mpix_per_s": 568.91
+      "primary_ms": {"min": 3.6898, "p50": 3.7217, "p99": 3.7295},
+      "gpu_timestamp_ms": {"min": 3.6898, "p50": 3.7217, "p99": 3.7295},
+      "wall_submit_poll_ms": {"min": 4.1830, "p50": 4.2823, "p99": 4.9715},
+      "mpix_per_s": 557.17
     },
     "crystal_holo3d": {
       "primary_timer": "timestamp_query",
-      "primary_ms": {"min": 1.9877, "p50": 30.2120, "p99": 31.5082},
-      "gpu_timestamp_ms": {"min": 1.9877, "p50": 30.2120, "p99": 31.5082},
-      "wall_submit_poll_ms": {"min": 31.8529, "p50": 31.9342, "p99": 32.2831},
-      "mpix_per_s": 68.63,
-      "holo3d_bake_ms": 3.6962,
-      "holo3d_trace_ms": 30.2120,
+      "primary_ms": {"min": 2.9965, "p50": 13.0006, "p99": 15.6112},
+      "gpu_timestamp_ms": {"min": 2.9965, "p50": 13.0006, "p99": 15.6112},
+      "wall_submit_poll_ms": {"min": 15.8184, "p50": 15.9711, "p99": 17.0547},
+      "mpix_per_s": 159.50,
+      "holo3d_bake_ms": 8.1254,
+      "holo3d_trace_ms": 13.0006,
       "hiz_dims": [1024, 1024]
     }
   }

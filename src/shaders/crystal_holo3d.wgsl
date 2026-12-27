@@ -7,8 +7,9 @@
 //
 // Entry points:
 //   - `bake_height`:   bakes mip 0 exact macro height (r32float, 3 array layers)
+//                      plus compact surface G-buffer layers (gbuf_a: rgba16float, gbuf_b: rgba32uint)
 //   - `build_max_mip`: builds conservative max-height mip chain (4x4-dilated 0->1, exact 2x2 L-1->L)
-//   - `main`:          renders 3 side-by-side panels at 1920x1080 via Hi-Z ray-march & shadow
+//   - `main`:          renders 3 side-by-side panels at 1920x1080 via pure Hi-Z ray-march & shadow
 //
 // Panels:
 //   0 — Obsidian + Iridescent Oil Airy Thin Film
@@ -33,11 +34,17 @@ struct HoloMipParams {
 @group(0) @binding(3) var bake_out: texture_storage_2d_array<r32float, write>;
 @group(0) @binding(4) var mip_src: texture_2d_array<f32>;
 @group(0) @binding(5) var<uniform> mip_cfg: HoloMipParams;
+@group(0) @binding(6) var gbuf_a_out: texture_storage_2d_array<rgba16float, write>;
+@group(0) @binding(7) var gbuf_b_out: texture_storage_2d_array<rgba32uint, write>;
+
+// Trace-only G-buffer bindings (statically referenced only by `main`).
+@group(0) @binding(8) var gbuf_a_tex: texture_2d_array<f32>;
+@group(0) @binding(9) var gbuf_b_tex: texture_2d_array<u32>;
 
 const HOLO_HIZ_MAX_STEPS: u32 = 72u;
-const HOLO_SHADOW_HIZ_STEPS: u32 = 24u;
-const HOLO_REFINE_STEPS: u32 = 6u;
-const HOLO_CLIFF_RANGE: f32 = 0.0018;
+const HOLO_SHADOW_HIZ_STEPS: u32 = 20u;
+const HOLO_REFINE_STEPS: u32 = 4u;
+const HOLO_CLIFF_RANGE: f32 = 0.0024;
 const HOLO_TAU: f32 = 6.283185307;
 
 struct HoloPanelSpec {
@@ -161,7 +168,156 @@ fn holo_eval_crystal(spec: HoloPanelSpec, x: f32, y: f32, px: f32) -> CrystalSam
     return s;
 }
 
-// One-time GPU pre-bake entry point: exact macro surface height at mip 0 for all 3 panels.
+// Fast macro-only crystal bake (1 Voronoi call per texel; zero secondary chip,
+// zero sub-texel cracks, zero pinpoint sparks) so the 1024x1024x3 pre-bake stays
+// fast AND aliasing-free. Crisp crazing cracks + sparks are evaluated analytically per-pixel.
+struct HoloBakeSample {
+    macro_h: f32,
+    sample: CrystalSample,
+}
+
+fn holo_bake_macro(spec: HoloPanelSpec, wx: f32, wy: f32, fp: f32) -> HoloBakeSample {
+    let kind = spec.kind;
+    let params = spec.params;
+    let scale0 = clamp(params.grain_scale_m, 1.0e-4, 1.0e3);
+    let relief = clamp(params.relief_m, 1.0e-5, 1.0e2);
+    let wear = cry_clamp01_finite(params.wear);
+    let wet = cry_clamp01_finite(params.wet);
+    let seed_i = i32(params.seed);
+
+    let p = vec3f(wx, wy, 0.0);
+    let c0 = cry_eval_clast_base(kind, p, scale0, seed_i, wear);
+    // Match `holo_eval_height_probe_z` EXACTLY in `hiz_tex` (same `cry_voronoi3_fast_j` edge distance!).
+    let macro_h = holo_eval_height_probe(spec, wx, wy).h;
+    let h0_m = macro_h / spec.height_boost + 0.35 * relief;
+
+    // Subtle analytical conchoidal/cleavage ripple (zero noise3 overhead).
+    var ripple_amp = 0.08;
+    var r_freq = 22.0;
+    if (kind == CRY_KIND_OBSIDIAN) {
+        ripple_amp = 0.24;
+        r_freq = 32.0;
+    } else if (kind == CRY_KIND_TEAL_MINERAL) {
+        ripple_amp = 0.16;
+        r_freq = 26.0;
+    }
+    let k_rip = cry_keep(scale0 * 0.075, fp);
+    var ripple = 0.0;
+    var ripple_n = vec3f(0.0);
+    if (k_rip > 0.0) {
+        let origin = (c0.rand3 - vec3f(0.5)) * 0.9;
+        let dv = c0.v_local - origin;
+        let dist = max(sqrt(dot(dv, dv)), 1.0e-4);
+        let coord = dist * r_freq;
+        let dir_l = dv / dist;
+        ripple = sin(coord) * ripple_amp * k_rip;
+        ripple_n = cry_to_world(c0.basis, dir_l) * (-cos(coord) * ripple_amp * k_rip * 0.18);
+    }
+
+    let edge_norm = c0.edge_m / scale0;
+    let k_edge = cry_keep(scale0 * 0.035, fp);
+    var border_w = 0.044 + 0.035 * wear;
+    var ridge_w = 0.024 + 0.018 * wear;
+    var arris_mix = 0.20;
+    if (kind == CRY_KIND_TEAL_MINERAL) {
+        border_w = 0.020 + 0.022 * wear;
+        ridge_w = 0.011 + 0.012 * wear;
+        arris_mix = 0.36;
+    } else if (kind == CRY_KIND_OBSIDIAN) {
+        border_w = 0.030 + 0.028 * wear;
+        ridge_w = 0.016 + 0.015 * wear;
+        arris_mix = 0.26;
+    }
+    let arris_border = (1.0 - cry_ss(0.0, border_w, edge_norm)) * k_edge;
+    let arris_ridge = (1.0 - cry_ss(0.0, ridge_w, c0.ridge)) * k_edge;
+    let arris = cry_clamp01_finite(arris_border * 0.80 + arris_ridge);
+
+    let valley_ao = cry_ss(0.0, 0.16, edge_norm);
+    let height_ao = cry_ss(0.0, 0.72, h0_m / relief);
+    let open = clamp(0.14 + 0.86 * (0.45 * valley_ao + 0.55 * height_ao), 0.04, 1.0);
+
+    let raw_n_w = c0.normal_w + ripple_n;
+    let n_sign = select(1.0, -1.0, raw_n_w.z < 0.0);
+    let oriented = cry_norm3(raw_n_w * n_sign);
+    let normal = cry_norm3(vec3f(oriented.x, oriented.y, max(oriented.z, 0.28)));
+
+    var base_a = vec3f(0.038, 0.040, 0.044);
+    var base_b = vec3f(0.072, 0.073, 0.074);
+    var arris_col = vec3f(0.122, 0.120, 0.116);
+    var dust_col = vec3f(0.082, 0.073, 0.062);
+    var base_rough = 0.60;
+    var metal_base = 0.02;
+    var glint_strength = 0.28;
+    var wet_factor = 0.52;
+    var facet_weight = 0.12;
+    var rip_albedo_gain = 0.05;
+    var facet_rough_amp = 0.14;
+
+    if (kind == CRY_KIND_OBSIDIAN) {
+        base_a = vec3f(0.008, 0.009, 0.012);
+        base_b = vec3f(0.020, 0.022, 0.028);
+        arris_col = vec3f(0.115, 0.130, 0.165);
+        dust_col = vec3f(0.016, 0.016, 0.019);
+        base_rough = 0.09;
+        metal_base = 0.08;
+        glint_strength = 0.96;
+        wet_factor = 0.24;
+        facet_weight = 0.14;
+        rip_albedo_gain = 0.06;
+        facet_rough_amp = 0.075;
+    } else if (kind == CRY_KIND_TEAL_MINERAL) {
+        base_a = vec3f(0.012, 0.165, 0.188);
+        base_b = vec3f(0.072, 0.515, 0.490);
+        arris_col = vec3f(0.240, 0.680, 0.660);
+        dust_col = vec3f(0.015, 0.055, 0.062);
+        base_rough = 0.13;
+        metal_base = 0.05;
+        glint_strength = 0.94;
+        wet_factor = 0.36;
+        facet_weight = 0.18;
+        rip_albedo_gain = 0.08;
+        facet_rough_amp = 0.065;
+    }
+
+    let facet_hash = cry_unit(c0.h_grain * 0x27d4eb2du + c0.facet_id * 0x165667b1u);
+    let facet_blend = cry_ss(0.0, 0.04, c0.ridge);
+    let facet_var = cry_clamp01_finite(
+        c0.tone * (1.0 - facet_weight) + (0.5 + (facet_hash - 0.5) * facet_blend) * facet_weight
+    );
+    var albedo = mix(base_a, base_b, facet_var);
+    albedo = albedo * max(1.0 + ripple * rip_albedo_gain, 0.75);
+
+    if (kind == CRY_KIND_TEAL_MINERAL) {
+        let edge_glow = cry_ss(0.0, 0.06, c0.ridge) * (1.0 - cry_ss(0.06, 0.18, c0.ridge));
+        albedo = mix(albedo, vec3f(0.16, 0.66, 0.62), edge_glow * 0.18);
+    }
+
+    albedo = mix(albedo, arris_col, arris * arris_mix);
+    let dust_mask = (1.0 - valley_ao) * (1.0 - 0.55 * wet) * 0.68;
+    albedo = mix(albedo, dust_col, dust_mask);
+    albedo = albedo * clamp(0.48 + 0.52 * open, 0.18, 1.0);
+
+    let puddle = wet * (0.45 + 0.55 * (1.0 - height_ao));
+    albedo = clamp(albedo * (1.0 - wet_factor * puddle), vec3f(0.0), vec3f(1.0));
+
+    let facet_rough = (facet_hash - 0.5) * facet_rough_amp * facet_blend;
+    var rough = base_rough + facet_rough + arris * 0.16 + dust_mask * 0.22 + 0.10 * wear;
+    rough = rough * (1.0 - 0.62 * puddle) + 0.05 * puddle;
+    rough = clamp(rough, 0.04, 0.98);
+
+    // Store smooth plane-catch glint only; pinpoint micro-spark runs analytically per-pixel.
+    let plane_catch = cry_ss(0.42, 0.92, abs(dot(c0.basis.w, vec3f(0.55, 0.42, 0.72))));
+    let glint = clamp(plane_catch * 0.52 * glint_strength * (0.35 + 0.65 * open), 0.0, 1.0);
+    let layer_id = (c0.h_grain & 0x00ffffffu) | 0x01000000u;
+
+    return HoloBakeSample(
+        macro_h,
+        CrystalSample(albedo, normal, rough, metal_base, macro_h, c0.edge_m, open, glint, layer_id),
+    );
+}
+
+// One-time GPU pre-bake entry point: exact macro surface height at mip 0 plus
+// compact aliasing-free surface G-buffer layers for all 3 panels (1 Voronoi/texel!).
 @compute @workgroup_size(8, 8, 1)
 fn bake_height(@builtin(global_invocation_id) gid: vec3u) {
     let tw = cfg.bake_info.x;
@@ -174,8 +330,23 @@ fn bake_height(@builtin(global_invocation_id) gid: vec3u) {
     let v = (f32(gid.y) + 0.5) / f32(th);
     let wx = cfg.uv_bounds.x + u / cfg.uv_bounds.z;
     let wy = cfg.uv_bounds.y + v / cfg.uv_bounds.w;
-    let h = holo_eval_height_probe(spec, wx, wy).h;
-    textureStore(bake_out, vec2i(i32(gid.x), i32(gid.y)), i32(gid.z), vec4f(h, 0.0, 0.0, 0.0));
+    let baked = holo_bake_macro(spec, wx, wy, 0.00035);
+    let s = baked.sample;
+    let coord = vec2i(i32(gid.x), i32(gid.y));
+    let layer = i32(gid.z);
+    textureStore(bake_out, coord, layer, vec4f(baked.macro_h, 0.0, 0.0, 0.0));
+    textureStore(gbuf_a_out, coord, layer, vec4f(s.albedo, s.edge_sdf));
+    textureStore(
+        gbuf_b_out,
+        coord,
+        layer,
+        vec4u(
+            pack2x16snorm(vec2f(s.normal.x, s.normal.y)),
+            pack4x8unorm(vec4f(s.rough, s.open, s.glint, s.metal)),
+            s.layer_id,
+            0u,
+        ),
+    );
 }
 
 // Conservative max-height mip pyramid builder.
@@ -245,6 +416,155 @@ fn holo_sample_h0_bilinear(panel: i32, wx: f32, wy: f32) -> f32 {
     return holo_sample_h0_info(panel, uv).x;
 }
 
+// C^1-continuous 3x3 quadratic B-spline height evaluator (zero Voronoi calls, kills diamond sawtooth).
+fn holo_sample_h0_bspline(panel: i32, wx: f32, wy: f32) -> f32 {
+    let tw = i32(cfg.bake_info.x);
+    let th = i32(cfg.bake_info.y);
+    let max_c = vec2i(tw - 1, th - 1);
+    let uv = (vec2f(wx, wy) - cfg.uv_bounds.xy) * cfg.uv_bounds.zw;
+    let tc = uv * vec2f(f32(tw), f32(th)) - vec2f(0.5);
+    let base = vec2i(floor(tc + vec2f(0.5)));
+    let u = tc - vec2f(f32(base.x), f32(base.y));
+
+    let wx_m = 0.5 * (0.5 - u.x) * (0.5 - u.x);
+    let wx_0 = 0.75 - u.x * u.x;
+    let wx_p = 0.5 * (0.5 + u.x) * (0.5 + u.x);
+    let wy_m = 0.5 * (0.5 - u.y) * (0.5 - u.y);
+    let wy_0 = 0.75 - u.y * u.y;
+    let wy_p = 0.5 * (0.5 + u.y) * (0.5 + u.y);
+
+    let x_m = clamp(base.x - 1, 0, max_c.x);
+    let x_0 = clamp(base.x, 0, max_c.x);
+    let x_p = clamp(base.x + 1, 0, max_c.x);
+    let y_m = clamp(base.y - 1, 0, max_c.y);
+    let y_0 = clamp(base.y, 0, max_c.y);
+    let y_p = clamp(base.y + 1, 0, max_c.y);
+
+    let r_m = wx_m * textureLoad(hiz_tex, vec2i(x_m, y_m), panel, 0).x
+        + wx_0 * textureLoad(hiz_tex, vec2i(x_0, y_m), panel, 0).x
+        + wx_p * textureLoad(hiz_tex, vec2i(x_p, y_m), panel, 0).x;
+    let r_0 = wx_m * textureLoad(hiz_tex, vec2i(x_m, y_0), panel, 0).x
+        + wx_0 * textureLoad(hiz_tex, vec2i(x_0, y_0), panel, 0).x
+        + wx_p * textureLoad(hiz_tex, vec2i(x_p, y_0), panel, 0).x;
+    let r_p = wx_m * textureLoad(hiz_tex, vec2i(x_m, y_p), panel, 0).x
+        + wx_0 * textureLoad(hiz_tex, vec2i(x_0, y_p), panel, 0).x
+        + wx_p * textureLoad(hiz_tex, vec2i(x_p, y_p), panel, 0).x;
+    return wy_m * r_m + wy_0 * r_0 + wy_p * r_p;
+}
+
+// Fast per-pixel triplanar 2D cellular crazing crack evaluator (9 cells, zero 3D Voronoi!).
+// Keeps cracks razor-sharp and continuous at full 1920x1080 resolution with zero dots/blur.
+fn holo_hash2(ix: i32, iy: i32, seed: u32) -> u32 {
+    return cry_hash_mix(u32(ix) * 0x8da6b343u + u32(iy) * 0xd8163841u + seed * 0xcb1ab31fu);
+}
+
+fn holo_voronoi2_edge(p: vec2f, seed: u32) -> vec3f {
+    let i = floor(p);
+    let f = p - i;
+    let ci = i32(i.x);
+    let cj = i32(i.y);
+    var r0 = vec2f(0.0);
+    var d0 = 9.0;
+    var h0 = 0u;
+    var o0 = vec2i(0, 0);
+    var r1 = vec2f(0.0);
+    var d1 = 9.0;
+    for (var oy = -1; oy <= 1; oy = oy + 1) {
+        for (var ox = -1; ox <= 1; ox = ox + 1) {
+            let h = holo_hash2(ci + ox, cj + oy, seed);
+            let jitter = vec2f(f32(h & 1023u), f32((h >> 10u) & 1023u)) * (1.0 / 1023.0);
+            let r = vec2f(f32(ox), f32(oy)) + jitter - f;
+            let d2 = dot(r, r);
+            if (d2 < d0) {
+                d1 = d0;
+                r1 = r0;
+                d0 = d2;
+                r0 = r;
+                h0 = h;
+                o0 = vec2i(ox, oy);
+            } else if (d2 < d1) {
+                d1 = d2;
+                r1 = r;
+            }
+        }
+    }
+    let diff = r1 - r0;
+    let dl = max(sqrt(dot(diff, diff)), 1.0e-5);
+    let edge = max(dot(0.5 * (r0 + r1), diff / dl), 0.0);
+    return vec3f(edge, cry_unit(h0 * 0x27d4eb2du), 0.0);
+}
+
+fn holo_eval_cracks_2d(
+    hx: f32,
+    hy: f32,
+    hz: f32,
+    n: vec3f,
+    layer_id: u32,
+    edge_sdf: f32,
+    density: f32,
+    scale_m: f32,
+    fp: f32,
+) -> f32 {
+    if (density <= 0.01) {
+        return 0.0;
+    }
+    let an = abs(n);
+    var uv2 = vec2f(hx, hy);
+    if (an.x >= an.y && an.x >= an.z) {
+        uv2 = vec2f(hy, hz);
+    } else if (an.y >= an.z) {
+        uv2 = vec2f(hx, hz);
+    }
+    let freq = (2.4 + 2.2 * density) / max(scale_m, 1.0e-4);
+    let seed = layer_id & 0x7fffffffu;
+    let g_off = vec2f(
+        cry_unit(seed * 0x9e3779b1u),
+        cry_unit(seed * 0x85ebca6bu),
+    ) * 17.3;
+    let q_base = uv2 * freq + g_off;
+    // Lightweight organic curve warp (no 3D noise!).
+    let w1_sin = sin(q_base.y * 2.1 + q_base.x * 1.13 + g_off.x) * 0.14
+        + sin(q_base.y * 4.7 - q_base.x * 2.9) * 0.05;
+    let w2_sin = sin(q_base.x * 2.3 - q_base.y * 1.27 + g_off.y) * 0.14
+        + sin(q_base.x * 4.3 + q_base.y * 3.1) * 0.05;
+    let q = q_base + vec2f(w1_sin, w2_sin);
+
+    let v1 = holo_voronoi2_edge(q, seed + 991u);
+    let px_q = max(fp * freq, 0.008);
+    let w1 = max(0.018 + 0.018 * density, px_q * 0.95);
+    let aa1 = 1.0 - cry_ss(0.0, w1, v1.x);
+    let gate1 = cry_ss(0.30, 0.66, v1.y + density * 0.42);
+    let c1 = aa1 * gate1 * clamp((0.018 + 0.018 * density) / w1, 0.25, 1.0);
+
+    var c2 = 0.0;
+    if (px_q < 0.018) {
+        let v2 = holo_voronoi2_edge(q * 2.18 + vec2f(3.7, -1.9), seed + 2311u);
+        let w2 = max((0.015 + 0.015 * density) * 0.95, px_q * 2.18 * 0.95);
+        let gate2 = cry_ss(0.42, 0.78, v2.y + density * 0.36);
+        c2 = (1.0 - cry_ss(0.0, w2, v2.x)) * gate2 * 0.48 * clamp(0.025 / w2, 0.2, 1.0);
+    }
+
+    let edge_fade = cry_ss(0.0006, 0.0028, edge_sdf);
+    return clamp((c1 + c2 * (1.0 - 0.5 * c1)) * edge_fade, 0.0, 1.0);
+}
+
+// Fast per-pixel analytical micro-sparkle glint (zero G-buffer dot artifacts!).
+fn holo_micro_spark(hx: f32, hy: f32, hz: f32, scale_m: f32, seed: u32, fp: f32) -> f32 {
+    let k_micro = cry_keep(scale_m * 0.06, fp);
+    if (k_micro <= 0.0) {
+        return 0.0;
+    }
+    let gp_scale = 1.0 / (scale_m * 0.055);
+    let gp = vec3f(hx * gp_scale, hy * gp_scale, hz * gp_scale);
+    let gc = floor(gp);
+    let gf = gp - gc;
+    let cell_h = cry_hash3(i32(gc.x), i32(gc.y), i32(gc.z) ^ i32(seed));
+    let g_pos = cry_three(cell_h * 0x45d9f3bu);
+    let gd = gf - (vec3f(0.2) + g_pos * 0.6);
+    let spark_dot = 1.0 - cry_ss(0.0, 0.16, sqrt(dot(gd, gd)));
+    return cry_ss(0.84, 0.99, cry_unit(cell_h)) * spark_dot * spark_dot * k_micro;
+}
+
 // C^1-continuous 3x3 quadratic B-spline slope estimator on exact mip-0 heights (zero extra Voronoi calls!).
 // Eliminates anisotropic texel stair-stepping and mismatched (bilinear - analytical) forward-diff spikes.
 fn holo_wall_slope(_spec: HoloPanelSpec, panel: i32, wx: f32, wy: f32, _hz: f32, _fp: f32, _is_cliff: bool) -> vec3f {
@@ -309,12 +629,14 @@ struct HoloHit {
     h: f32,
     hit: bool,
     is_cliff: bool,
+    hash: u32,
+    edge_u: f32,
 }
 
 // Hybrid conservative 2D quadtree Hi-Z ray-march:
-// - Levels >= 1: pure max-height mip skip (zero Voronoi calls, skips empty air in ~8 loads).
-// - Level 0: bilinear check on smooth planar facets (zero sawtooth, zero Voronoi calls);
-//   exact analytical `holo_eval_height_probe_z` on steep Voronoi cliffs (no voxel fins!).
+// - Levels >= 1: pure max-height mip skip (zero Voronoi calls).
+// - Level 0: bilinear check on smooth planar facets; exact analytical Voronoi gate
+//   on steep cliff cells for 100% razor-smooth silhouettes with zero scallops or barcodes.
 fn holo_hiz_march(
     spec: HoloPanelSpec,
     panel: i32,
@@ -336,7 +658,7 @@ fn holo_hiz_march(
     let step_u_add = select(0.0, 1.0, duv.x >= 0.0);
     let step_v_add = select(0.0, 1.0, duv.y >= 0.0);
 
-    var level = clamp(max_mip - 7, 1, 3);
+    var level = clamp(max_mip - 6, 2, 4);
     var t = t_enter;
     var last_air_t = t_enter;
     let min_dt = 2.0e-6;
@@ -363,7 +685,6 @@ fn holo_hiz_march(
             let uv_next = uv0 + duv * t_next;
             let rz_next = cam_pos.z + rd.z * t_next;
 
-            // Dual-endpoint mip-0 check catches bevel rims before they trigger sawtooth fins.
             let info = holo_sample_h0_info(panel, uv);
             let info_next = holo_sample_h0_info(panel, uv_next);
             let local_hi = max(info.z, info_next.z);
@@ -372,18 +693,17 @@ fn holo_hiz_march(
                 let local_lo = min(info.y, info_next.y);
                 let is_cliff = (local_hi - local_lo) >= HOLO_CLIFF_RANGE;
                 if (is_cliff) {
-                    // On a true Voronoi cliff / bevel, verify exact analytical surface at exit (no voxel fins!).
                     let p_nxt = cam_pos + rd * t_next;
-                    let h_nxt = holo_eval_height_probe_z(spec, p_nxt.x, p_nxt.y, p_nxt.z).h;
-                    if (p_nxt.z <= h_nxt) {
-                        return HoloHit(t_next, last_air_t, h_nxt, true, true);
+                    let pr = holo_eval_height_probe_z(spec, p_nxt.x, p_nxt.y, p_nxt.z);
+                    if (p_nxt.z <= pr.h) {
+                        return HoloHit(t_next, last_air_t, pr.h, true, true, pr.hash, pr.edge_u);
                     }
                 } else {
                     if (rz <= info.x) {
-                        return HoloHit(t, last_air_t, info.x, true, false);
+                        return HoloHit(t, last_air_t, info.x, true, false, 0u, 0.0);
                     }
                     if (rz_next <= info_next.x) {
-                        return HoloHit(t_next, t, info_next.x, true, false);
+                        return HoloHit(t_next, t, info_next.x, true, false, 0u, 0.0);
                     }
                 }
             }
@@ -428,7 +748,137 @@ fn holo_hiz_march(
             }
         }
     }
-    return HoloHit(t_exit, last_air_t, 0.0, false, false);
+    return HoloHit(t_exit, last_air_t, 0.0, false, false, 0u, 0.0);
+}
+
+// Depth-aware G-buffer fetch: bilinearly filters smooth crystal interiors
+// and matches exact analytical grain ID on steep Voronoi boundaries (zero bleed/striping).
+fn holo_sample_gbuf(
+    spec: HoloPanelSpec,
+    panel: i32,
+    wx: f32,
+    wy: f32,
+    hz: f32,
+    is_cliff: bool,
+    exact_layer_id: u32,
+    exact_edge_sdf: f32,
+) -> CrystalSample {
+    let tw = f32(cfg.bake_info.x);
+    let th = f32(cfg.bake_info.y);
+    let max_c = vec2i(i32(cfg.bake_info.x) - 1, i32(cfg.bake_info.y) - 1);
+    let uv = (vec2f(wx, wy) - cfg.uv_bounds.xy) * cfg.uv_bounds.zw;
+    let tc = uv * vec2f(tw, th) - vec2f(0.5);
+    let i0 = vec2i(floor(tc));
+    let f = clamp(tc - floor(tc), vec2f(0.0), vec2f(1.0));
+    let c00 = clamp(i0, vec2i(0, 0), max_c);
+    let c10 = clamp(i0 + vec2i(1, 0), vec2i(0, 0), max_c);
+    let c01 = clamp(i0 + vec2i(0, 1), vec2i(0, 0), max_c);
+    let c11 = clamp(i0 + vec2i(1, 1), vec2i(0, 0), max_c);
+
+    let h00 = textureLoad(hiz_tex, c00, panel, 0).x;
+    let h10 = textureLoad(hiz_tex, c10, panel, 0).x;
+    let h01 = textureLoad(hiz_tex, c01, panel, 0).x;
+    let h11 = textureLoad(hiz_tex, c11, panel, 0).x;
+    let h_lo = min(min(h00, h10), min(h01, h11));
+    let h_hi = max(max(h00, h10), max(h01, h11));
+
+    let d00 = abs(h00 - hz);
+    let d10 = abs(h10 - hz);
+    let d01 = abs(h01 - hz);
+    let d11 = abs(h11 - hz);
+
+    if (is_cliff || (h_hi - h_lo) >= HOLO_CLIFF_RANGE) {
+        let b00 = textureLoad(gbuf_b_tex, c00, panel, 0);
+        let b10 = textureLoad(gbuf_b_tex, c10, panel, 0);
+        let b01 = textureLoad(gbuf_b_tex, c01, panel, 0);
+        let b11 = textureLoad(gbuf_b_tex, c11, panel, 0);
+        let a00 = textureLoad(gbuf_a_tex, c00, panel, 0);
+        let a10 = textureLoad(gbuf_a_tex, c10, panel, 0);
+        let a01 = textureLoad(gbuf_a_tex, c01, panel, 0);
+        let a11 = textureLoad(gbuf_a_tex, c11, panel, 0);
+
+        // Bilateral grain-masked bilinear filter: smooth within the exact winning grain,
+        // zero color/normal bleed from neighboring crystals across cliffs!
+        let w00_b = (1.0 - f.x) * (1.0 - f.y);
+        let w10_b = f.x * (1.0 - f.y);
+        let w01_b = (1.0 - f.x) * f.y;
+        let w11_b = f.x * f.y;
+
+        var target_id = exact_layer_id;
+        if (!(is_cliff && exact_layer_id != 0u)) {
+            var best_b = b00;
+            var best_d = d00;
+            if (d10 < best_d) { best_d = d10; best_b = b10; }
+            if (d01 < best_d) { best_d = d01; best_b = b01; }
+            if (d11 < best_d) { best_b = b11; }
+            target_id = best_b.z;
+        }
+
+        let m00 = select(0.0, w00_b + 1.0e-4, b00.z == target_id);
+        let m10 = select(0.0, w10_b + 1.0e-4, b10.z == target_id);
+        let m01 = select(0.0, w01_b + 1.0e-4, b01.z == target_id);
+        let m11 = select(0.0, w11_b + 1.0e-4, b11.z == target_id);
+        let m_sum = m00 + m10 + m01 + m11;
+
+        var a_out = a00;
+        var nxy = unpack2x16snorm(b00.x);
+        var p4 = unpack4x8unorm(b00.y);
+        var use_id = target_id;
+        if (m_sum > 1.0e-6) {
+            let inv_m = 1.0 / m_sum;
+            a_out = (a00 * m00 + a10 * m10 + a01 * m01 + a11 * m11) * inv_m;
+            nxy = (unpack2x16snorm(b00.x) * m00
+                + unpack2x16snorm(b10.x) * m10
+                + unpack2x16snorm(b01.x) * m01
+                + unpack2x16snorm(b11.x) * m11) * inv_m;
+            p4 = (unpack4x8unorm(b00.y) * m00
+                + unpack4x8unorm(b10.y) * m10
+                + unpack4x8unorm(b01.y) * m01
+                + unpack4x8unorm(b11.y) * m11) * inv_m;
+        } else {
+            // Fallback to height-closest corner (zero harsh black stripes).
+            var best_a = a00;
+            var best_b = b00;
+            var best_d = d00;
+            if (d10 < best_d) { best_d = d10; best_a = a10; best_b = b10; }
+            if (d01 < best_d) { best_d = d01; best_a = a01; best_b = b01; }
+            if (d11 < best_d) { best_a = a11; best_b = b11; }
+            a_out = best_a;
+            nxy = unpack2x16snorm(best_b.x);
+            p4 = unpack4x8unorm(best_b.y);
+            use_id = best_b.z;
+        }
+        let nz = sqrt(max(1.0 - min(dot(nxy, nxy), 0.999), 0.001));
+        let use_edge = select(a_out.w, exact_edge_sdf, is_cliff);
+        return CrystalSample(a_out.xyz, cry_norm3(vec3f(nxy, nz)), p4.x, p4.w, hz, use_edge, p4.y, p4.z, use_id);
+    }
+
+    let a00 = textureLoad(gbuf_a_tex, c00, panel, 0);
+    let a10 = textureLoad(gbuf_a_tex, c10, panel, 0);
+    let a01 = textureLoad(gbuf_a_tex, c01, panel, 0);
+    let a11 = textureLoad(gbuf_a_tex, c11, panel, 0);
+    let a_bil = mix(mix(a00, a10, f.x), mix(a01, a11, f.x), f.y);
+
+    let b00 = textureLoad(gbuf_b_tex, c00, panel, 0);
+    let b10 = textureLoad(gbuf_b_tex, c10, panel, 0);
+    let b01 = textureLoad(gbuf_b_tex, c01, panel, 0);
+    let b11 = textureLoad(gbuf_b_tex, c11, panel, 0);
+    var layer_id = b00.z;
+    if (d10 < d00 && d10 <= d01 && d10 <= d11) { layer_id = b10.z; }
+    else if (d01 < d00 && d01 <= d11) { layer_id = b01.z; }
+    else if (d11 < d00) { layer_id = b11.z; }
+    let nxy = mix(
+        mix(unpack2x16snorm(b00.x), unpack2x16snorm(b10.x), f.x),
+        mix(unpack2x16snorm(b01.x), unpack2x16snorm(b11.x), f.x),
+        f.y,
+    );
+    let nz = sqrt(max(1.0 - min(dot(nxy, nxy), 0.999), 0.001));
+    let p4 = mix(
+        mix(unpack4x8unorm(b00.y), unpack4x8unorm(b10.y), f.x),
+        mix(unpack4x8unorm(b01.y), unpack4x8unorm(b11.y), f.x),
+        f.y,
+    );
+    return CrystalSample(a_bil.xyz, cry_norm3(vec3f(nxy, nz)), p4.x, p4.w, hz, a_bil.w, p4.y, p4.z, layer_id);
 }
 
 // Fast Hi-Z horizon self-shadow ray reusing the exact same max-height mip pyramid.
@@ -579,25 +1029,34 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     let t_exit = max((z_min - cam_pos.z) * inv_rz, t_enter + 0.002);
     let m = holo_hiz_march(spec, panel_i, cam_pos, rd, inv_rz, t_enter, t_exit);
 
-    // Analytical refinement on steep cliffs; bilinear refinement on smooth planar facets.
+    // Exact analytical bisection on steep cliffs (guarantees 100% razor-smooth silhouettes);
+    // fast bilinear refinement on smooth planar facets (zero Voronoi calls!).
     var final_t = max(t_exit, 0.02);
     var hz = holo_sample_h0_bilinear(panel_i, cam_pos.x + rd.x * final_t, cam_pos.y + rd.y * final_t);
+    var exact_layer_id = 0u;
+    var exact_edge_sdf = 0.0;
     if (m.hit) {
         var lo = m.lo_t;
         var hi = m.hi_t;
         var hi_h = m.h;
         if (m.is_cliff) {
+            var best_hash = m.hash;
+            var best_edge_u = m.edge_u;
             for (var j = 0u; j < HOLO_REFINE_STEPS; j = j + 1u) {
                 let mid = 0.5 * (lo + hi);
                 let rp = cam_pos + rd * mid;
-                let h = holo_eval_height_probe_z(spec, rp.x, rp.y, rp.z).h;
-                if (rp.z <= h) {
+                let pr = holo_eval_height_probe_z(spec, rp.x, rp.y, rp.z);
+                if (rp.z <= pr.h) {
                     hi = mid;
-                    hi_h = h;
+                    hi_h = pr.h;
+                    best_hash = pr.hash;
+                    best_edge_u = pr.edge_u;
                 } else {
                     lo = mid;
                 }
             }
+            exact_layer_id = (best_hash & 0x00ffffffu) | 0x01000000u;
+            exact_edge_sdf = best_edge_u * 2.0 * spec.params.grain_scale_m;
         } else {
             for (var j = 0u; j < 4u; j = j + 1u) {
                 let mid = 0.5 * (lo + hi);
@@ -617,26 +1076,71 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
 
     let hx = cam_pos.x + rd.x * final_t;
     let hy = cam_pos.y + rd.y * final_t;
-    let fp = clamp(final_t * pixel_angle, 0.00018, 0.010);
+    let fp = clamp(final_t * pixel_angle, 0.00004, 0.010);
 
-    // Single exact crystal_look() evaluation per pixel!
-    var s = holo_eval_crystal(spec, hx, hy, fp);
+    // Depth-aware G-buffer lookup matched against exact analytical winning grain on cliffs!
+    var s = holo_sample_gbuf(
+        spec,
+        panel_i,
+        hx,
+        hy,
+        hz,
+        m.is_cliff,
+        exact_layer_id,
+        exact_edge_sdf,
+    );
 
-    // Smooth steep Voronoi bevel walls using C^1 quadratic B-spline macro slope gated by
-    // exact analytical `s.edge_sdf` so interior cleavage terraces (especially TealMineral)
-    // keep pure analytical normals with zero Nyquist texel dots or stripes.
-    let wall = holo_wall_slope(spec, panel_i, hx, hy, hz, fp, m.is_cliff);
-    let grad_dir = wall.xy;
-    let hit_slope = wall.z;
+    // Skip 3x3 B-spline wall slope completely when safely inside a crystal facet!
     let bevel_w_m = (0.045 + 0.14 * spec.params.wear) * 2.0 * spec.params.grain_scale_m;
     let bevel_gate = 1.0 - cry_ss(bevel_w_m * 0.70, bevel_w_m * 1.40, s.edge_sdf);
-    let wb = cry_ss(0.90, 2.70, hit_slope) * bevel_gate;
+    var grad_dir = vec2f(0.0);
+    var hit_slope = 0.0;
+    var wb = 0.0;
+    if (bevel_gate > 0.01) {
+        let wall = holo_wall_slope(spec, panel_i, hx, hy, hz, fp, m.is_cliff);
+        grad_dir = wall.xy;
+        hit_slope = wall.z;
+        wb = cry_ss(0.90, 2.70, hit_slope) * bevel_gate;
+    }
+
+    // Apply razor-sharp resolution-invariant per-pixel crazing cracks (skipped on steep bevel walls)
+    // and analytical micro-sparks!
+    var crack = 0.0;
+    if (wb < 0.78) {
+        crack = holo_eval_cracks_2d(
+            hx,
+            hy,
+            hz,
+            s.normal,
+            s.layer_id,
+            s.edge_sdf,
+            spec.params.crack_density,
+            spec.params.grain_scale_m,
+            fp,
+        ) * (1.0 - 0.85 * wb);
+    }
+    let spark = holo_micro_spark(hx, hy, hz, spec.params.grain_scale_m, spec.params.seed, fp);
+    var glint_strength = 0.28;
+    if (spec.kind == CRY_KIND_OBSIDIAN) {
+        glint_strength = 0.96;
+    } else if (spec.kind == CRY_KIND_TEAL_MINERAL) {
+        glint_strength = 0.94;
+    }
+    s.albedo = s.albedo * (1.0 - 0.54 * crack);
+    s.open = clamp(s.open * (1.0 - 0.58 * crack), 0.04, 1.0);
+    s.rough = clamp(s.rough + crack * 0.28, 0.04, 0.98);
+    s.glint = clamp(
+        (s.glint + spark * 0.95 * glint_strength) * (1.0 - 0.55 * crack),
+        0.0,
+        1.0,
+    );
+
     var n = s.normal;
     if (wb > 0.02) {
         let clamped_s = hit_slope / (1.0 + 0.35 * hit_slope);
         let wall_out = cry_norm3(vec3f(-grad_dir.x * clamped_s * 0.72, -grad_dir.y * clamped_s * 0.72, 1.0));
         s.glint = s.glint * (1.0 - 0.90 * wb);
-        n = cry_norm3(mix(s.normal, wall_out, wb * 0.88));
+        n = cry_norm3(mix(s.normal, wall_out, wb));
     }
 
     // Fast Hi-Z horizon self-shadow ray reusing the exact same max-height mip pyramid.

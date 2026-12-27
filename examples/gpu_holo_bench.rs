@@ -882,6 +882,54 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
             }));
         }
 
+        let gbuf_a_tex = ctx.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("holo_gbuf_a"),
+            size: wgpu::Extent3d {
+                width: hiz_w,
+                height: hiz_h,
+                depth_or_array_layers: 3,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba16Float,
+            usage: wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        let gbuf_a_view = gbuf_a_tex.create_view(&wgpu::TextureViewDescriptor {
+            label: Some("holo_gbuf_a_view"),
+            dimension: Some(wgpu::TextureViewDimension::D2Array),
+            base_mip_level: 0,
+            mip_level_count: Some(1),
+            base_array_layer: 0,
+            array_layer_count: Some(3),
+            ..Default::default()
+        });
+
+        let gbuf_b_tex = ctx.device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("holo_gbuf_b"),
+            size: wgpu::Extent3d {
+                width: hiz_w,
+                height: hiz_h,
+                depth_or_array_layers: 3,
+            },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format: wgpu::TextureFormat::Rgba32Uint,
+            usage: wgpu::TextureUsages::STORAGE_BINDING | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        let gbuf_b_view = gbuf_b_tex.create_view(&wgpu::TextureViewDescriptor {
+            label: Some("holo_gbuf_b_view"),
+            dimension: Some(wgpu::TextureViewDimension::D2Array),
+            base_mip_level: 0,
+            mip_level_count: Some(1),
+            base_array_layer: 0,
+            array_layer_count: Some(3),
+            ..Default::default()
+        });
+
         let bake_bg = ctx.device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("holo_bake_bg"),
             layout: &bake_pipe.get_bind_group_layout(0),
@@ -890,6 +938,14 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
                 wgpu::BindGroupEntry {
                     binding: 3,
                     resource: wgpu::BindingResource::TextureView(&mip_views[0]),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 6,
+                    resource: wgpu::BindingResource::TextureView(&gbuf_a_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 7,
+                    resource: wgpu::BindingResource::TextureView(&gbuf_b_view),
                 },
             ],
         });
@@ -944,6 +1000,8 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
                 wgpu::BindGroupEntry { binding: 0, resource: wgpu::BindingResource::TextureView(&out_view) },
                 wgpu::BindGroupEntry { binding: 1, resource: cfg_buf.as_entire_binding() },
                 wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::TextureView(&hiz_full_view) },
+                wgpu::BindGroupEntry { binding: 8, resource: wgpu::BindingResource::TextureView(&gbuf_a_view) },
+                wgpu::BindGroupEntry { binding: 9, resource: wgpu::BindingResource::TextureView(&gbuf_b_view) },
             ],
         });
 

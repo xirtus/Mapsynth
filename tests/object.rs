@@ -219,3 +219,137 @@ fn bounce_samples_the_occluder_and_ignores_its_back_face() {
         }
     }
 }
+
+fn dilate_ref<T: Copy>(data: &mut [T], r: &object::Raster, passes: usize) {
+    let n = r.n;
+    let mut valid: Vec<bool> = (0..n * n).map(|i| r.covered(i)).collect();
+    for _ in 0..passes {
+        let src: Vec<T> = data.to_vec();
+        let ok = valid.clone();
+        for y in 0..n {
+            for x in 0..n {
+                let i = y * n + x;
+                if ok[i] {
+                    continue;
+                }
+                for (dx, dy) in [(1i32, 0i32), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)] {
+                    let (xx, yy) = (x as i32 + dx, y as i32 + dy);
+                    if xx >= 0 && yy >= 0 && (xx as usize) < n && (yy as usize) < n {
+                        let j = yy as usize * n + xx as usize;
+                        if ok[j] {
+                            data[i] = src[j];
+                            valid[i] = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+fn synth_atlas(n: usize) -> object::Raster {
+    let mut tri = vec![u32::MAX; n * n];
+    // 4x4 chart grid with gutters + a 1-texel corner island + border-touching strip.
+    let tile = (n / 4).max(1);
+    for cy in 0..4 {
+        for cx in 0..4 {
+            let x0 = cx * tile + 2;
+            let y0 = cy * tile + 2;
+            let x1 = ((cx + 1) * tile).saturating_sub(6).min(n);
+            let y1 = ((cy + 1) * tile).saturating_sub(6).min(n);
+            for y in y0..y1 {
+                for x in x0..x1 {
+                    tri[y * n + x] = (cy * 4 + cx) as u32;
+                }
+            }
+        }
+    }
+    if n >= 8 {
+        tri[0] = 99;
+        tri[n - 1] = 98;
+        tri[(n - 1) * n] = 97;
+        tri[n * n - 1] = 96;
+        tri[(n / 2) * n + n / 2] = 95;
+    }
+    object::Raster { n, tri, bary: vec![[1.0, 0.0, 0.0]; n * n] }
+}
+
+/// Bit-exact parity between `DilatePlan` / `dilate` and the synchronous multi-pass
+/// reference across chart corners, borders, empty/full atlases, and varying pass counts.
+#[test]
+fn dilate_plan_is_bit_exact() {
+    let atlas = synth_atlas(64);
+    let orig: Vec<u32> = (0..64 * 64u32)
+        .map(|i| if atlas.covered(i as usize) { i.wrapping_mul(2654435761) } else { 0 })
+        .collect();
+    for passes in [0, 1, 2, 4, 8] {
+        let mut want = orig.clone();
+        dilate_ref(&mut want, &atlas, passes);
+
+        let mut got_fn = orig.clone();
+        object::dilate(&mut got_fn, &atlas, passes);
+        assert_eq!(got_fn, want, "dilate mismatch at passes={passes}");
+
+        let plan = object::DilatePlan::new(&atlas, passes);
+        let mut got_plan = orig.clone();
+        plan.apply(&mut got_plan);
+        assert_eq!(got_plan, want, "DilatePlan mismatch at passes={passes}");
+    }
+    // Empty and full atlases must be no-ops.
+    let empty = object::Raster { n: 16, tri: vec![u32::MAX; 256], bary: vec![[0.0; 3]; 256] };
+    assert!(object::DilatePlan::new(&empty, 4).is_empty());
+    let full = object::Raster { n: 16, tri: vec![0; 256], bary: vec![[0.0; 3]; 256] };
+    assert!(object::DilatePlan::new(&full, 4).is_empty());
+}
+
+#[test]
+#[ignore]
+fn bench_dilate_plan_1024() {
+    use mapsynth::mesh::V3;
+    use std::hint::black_box;
+    use std::time::Instant;
+    let n = 1024usize;
+    let r = synth_atlas(n);
+    let len = n * n;
+    let f32_base: Vec<f32> = (0..len).map(|i| if r.covered(i) { i as f32 * 1e-4 } else { 0.0 }).collect();
+    let v3_base: Vec<V3> = (0..len).map(|i| if r.covered(i) { v3(i as f32 * 1e-4, 0.5, 1.0) } else { V3::default() }).collect();
+    let st_base: Vec<[f32; 16]> = (0..len).map(|i| if r.covered(i) { [i as f32 * 1e-4; 16] } else { [0.0; 16] }).collect();
+
+    // Realistic `terms()` + `weather()` + `bake_bounce()` workload:
+    // 10 terms fields (1x [f32;16], 3x V3, 6x f32), 7 weather (2x V3, 5x f32), 4 bounce (2x V3, 2x f32).
+    let (mut t_old_min, mut t_new_min) = (f64::MAX, f64::MAX);
+    for _ in 0..3 {
+        let mut st = st_base.clone();
+        let mut vs: Vec<Vec<V3>> = (0..7).map(|_| v3_base.clone()).collect();
+        let mut fs: Vec<Vec<f32>> = (0..13).map(|_| f32_base.clone()).collect();
+        let t0 = Instant::now();
+        dilate_ref(&mut st, &r, 4);
+        for v in &mut vs { dilate_ref(v, &r, 4); }
+        for f in &mut fs { dilate_ref(f, &r, 4); }
+        t_old_min = t_old_min.min(t0.elapsed().as_secs_f64() * 1e3);
+        black_box((st[0], vs[0][0], fs[0][0]));
+
+        let mut st2 = st_base.clone();
+        let mut vs2: Vec<Vec<V3>> = (0..7).map(|_| v3_base.clone()).collect();
+        let mut fs2: Vec<Vec<f32>> = (0..13).map(|_| f32_base.clone()).collect();
+        let t1 = Instant::now();
+        let p_terms = object::DilatePlan::new(&r, 4);
+        p_terms.apply(&mut st2);
+        for v in &mut vs2[..3] { p_terms.apply(v); }
+        for f in &mut fs2[..6] { p_terms.apply(f); }
+        let p_weather = object::DilatePlan::new(&r, 4);
+        for v in &mut vs2[3..5] { p_weather.apply(v); }
+        for f in &mut fs2[6..11] { p_weather.apply(f); }
+        let p_bounce = object::DilatePlan::new(&r, 4);
+        for v in &mut vs2[5..7] { p_bounce.apply(v); }
+        for f in &mut fs2[11..13] { p_bounce.apply(f); }
+        t_new_min = t_new_min.min(t1.elapsed().as_secs_f64() * 1e3);
+        assert_eq!(st, st2);
+        black_box((st2[0], vs2[0][0], fs2[0][0]));
+    }
+    eprintln!(
+        "dilate 1024x1024 (21 layers: 1x64B + 7x12B + 13x4B): old={t_old_min:.2} ms -> new={t_new_min:.2} ms ({:.2}x speedup)",
+        t_old_min / t_new_min
+    );
+}

@@ -44,22 +44,29 @@ painting, only by changing the sim.
 
 `horizon.rs` stores, for every texel, how high the relief blocks the sky in a ring of
 directions (Max 1988). The surface's shadows on itself then cost two reads and a compare for
-any sun. `cargo run --release --example horizon_proof -- NAME OUTDIR` checks it against
-shadows marched at quarter-texel steps (1024x1024 tile, 65,536 texels, 12 azimuths that fall
-between baked ones). Texels wrong at a 10 / 20 / 45 degree sun:
+any sun. The bake cuts the tile along a rational direction `(px, py)` into `n` closed lattice
+lines of `n` texels; each line is sampled once at most a texel apart, one convex-hull pass
+turns its heights into the steepest slope from every sample, and each texel reads its own
+answer off its line. A direction costs one pass over those lines, not one march per texel.
+The stored direction for a bin is the cheapest primitive `(px, py)` within one degree of it.
+`cargo run --release --example horizon_proof -- NAME OUTDIR` checks it against shadows
+marched at quarter-texel steps (1024x1024 tile, 65,536 texels, 12 azimuths that fall between
+baked ones). Texels wrong at a 10 / 20 / 45 degree sun:
 
 | azimuths = bytes per texel | cobblestone_square (14 mm) | bark_brown_02 (85 mm) |
 |---|---|---|
-| 4 | 11.1 / 4.2 / 1.5 % | 12.6 / 8.2 / 5.4 % |
-| 8 | 5.1 / 1.7 / 0.4 % | 7.3 / 4.1 / 2.2 % |
-| 16 | 2.3 / 0.7 / 0.2 % | 4.4 / 2.4 / 1.3 % |
-| 32 | 1.0 / 0.3 / 0.1 % | 2.5 / 1.6 / 0.8 % |
+| 4 | 11.1 / 4.2 / 1.5 % | 12.7 / 8.2 / 5.4 % |
+| 8 | 5.0 / 1.6 / 0.4 % | 7.2 / 3.9 / 1.9 % |
+| 16 | 2.1 / 0.6 / 0.1 % | 4.0 / 2.0 / 1.0 % |
+| 32 | 0.9 / 0.3 / 0.1 % | 2.0 / 1.2 / 0.7 % |
 
 It holds the surface only. Things that move over it need their own shadow (`ball_blocks` is
 the simplest case), and a changed surface needs `rebake` around the change.
 
-The CPU bake takes 10 to 13 s for 16 azimuths on 4 cores. `horizon_gpu.rs` (feature `gpu`) runs
-the same march as a compute shader, for the whole tile or only around a change, and
+The CPU bake takes about 0.8 s for 16 azimuths at 1024x1024 on two cores (5 s before the
+lattice-line bake); `rebake` walks the same line sample by sample from each changed texel,
+250 ms for a dug hole of 35,721 texels (174 ms before). `horizon_gpu.rs` (feature `gpu`) runs the same walk as a compute
+shader, with the same direction table, for the whole tile or only around a change, and
 `HORIZON_SUN_WGSL` is the reader for any shader. `cargo run --release --features gpu --example
 horizon_gpu -- NAME SIZE` checks it against the CPU and times it; on a software card at
 512x512 no byte differs by more than 1 of 255 on setts or bark.

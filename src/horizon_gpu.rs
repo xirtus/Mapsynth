@@ -30,6 +30,7 @@ pub struct HorizonGpu {
     pipeline: wgpu::ComputePipeline,
     height: wgpu::Buffer,
     horizon: wgpu::Buffer,
+    lines: wgpu::Buffer,
     n: u32,
     dirs: u32,
     texel: f32,
@@ -64,7 +65,18 @@ impl HorizonGpu {
             usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
             mapped_at_creation: false,
         });
-        HorizonGpu { pipeline, height, horizon, n: h.n as u32, dirs, texel: size_m / h.n as f32, top: h.range().1 }
+        let table: Vec<i32> = (0..dirs)
+            .flat_map(|k| {
+                let (px, py, g) = crate::horizon::lattice_dir(k as f32 / dirs as f32 * std::f32::consts::TAU);
+                [px, py, g, 0]
+            })
+            .collect();
+        let lines = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            label: Some("horizon lines"),
+            contents: bytemuck::cast_slice(&table),
+            usage: wgpu::BufferUsages::STORAGE,
+        });
+        HorizonGpu { pipeline, height, horizon, lines, n: h.n as u32, dirs, texel: size_m / h.n as f32, top: h.range().1 }
     }
 
     /// The baked bytes, `dirs` per texel, to bind as `array<u32>`.
@@ -112,6 +124,7 @@ impl HorizonGpu {
                     wgpu::BindGroupEntry { binding: 0, resource: params.as_entire_binding() },
                     wgpu::BindGroupEntry { binding: 1, resource: self.height.as_entire_binding() },
                     wgpu::BindGroupEntry { binding: 2, resource: self.horizon.as_entire_binding() },
+                    wgpu::BindGroupEntry { binding: 3, resource: self.lines.as_entire_binding() },
                 ],
             });
             let mut pass = enc.begin_compute_pass(&wgpu::ComputePassDescriptor { label: Some("horizon bake"), timestamp_writes: None });

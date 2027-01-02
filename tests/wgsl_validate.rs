@@ -257,6 +257,8 @@ mod naga_ci_wall {
             ("pcb.wgsl", mapsynth::pcb::PCB_WGSL),
             ("weave_micro.wgsl", mapsynth::weave_micro::WEAVE_MICRO_WGSL),
             ("terrain_micro.wgsl", mapsynth::terrain_micro::TERRAIN_MICRO_WGSL),
+            ("jungle_flora.wgsl", mapsynth::jungle_flora::JUNGLE_FLORA_WGSL),
+            ("jungle_rock.wgsl", mapsynth::jungle_rock::JUNGLE_ROCK_WGSL),
             (
                 "GRIST_CRYSTAL_DRAW_WGSL (OPTICS_WGSL + grist_crystal_draw.wgsl)",
                 mapsynth::grist_bridge::GRIST_CRYSTAL_DRAW_WGSL,

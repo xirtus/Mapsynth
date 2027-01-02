@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AMOK Project Review — Jungle Rock Face Moonshot (Zero Texture Bytes)</title>
+  <style>
+    :root {
+      --bg: #0a0b0f; --surface: #12141c; --surface-2: #181b26; --border: #262a3a;
+      --text: #eef0f6; --muted: #98a0b8; --gold: #e5b85b; --gold-dim: rgba(229,184,91,0.14);
+      --cyan: #5ce1e6; --cyan-dim: rgba(92,225,230,0.12); --green: #4ade80; --amber: #f59e0b;
+      --radius: 14px; --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0; font-family: var(--sans); color: var(--text); line-height: 1.55;
+      background:
+        radial-gradient(900px 420px at 12% -5%, rgba(229,184,91,0.12), transparent 60%),
+        radial-gradient(760px 400px at 90% 0%, rgba(92,225,230,0.10), transparent 60%),
+        var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 36px 24px 80px; }
+    .hero {
+      padding: 40px 36px; border: 1px solid var(--border); border-radius: 20px;
+      background: linear-gradient(145deg, rgba(24,27,38,0.94), rgba(14,16,23,0.98));
+      box-shadow: 0 24px 70px rgba(0,0,0,0.45); margin-bottom: 28px;
+    }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px; border-radius: 999px;
+      font: 600 12px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--gold); background: var(--gold-dim); border: 1px solid rgba(229,184,91,0.35); margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 10px; font-size: clamp(28px, 4.2vw, 44px); letter-spacing: -0.025em; line-height: 1.1; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 16.5px; max-width: 78ch; }
+    .nav { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+    .nav a { padding: 6px 12px; border-radius: 8px; font-size: 13px; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); }
+    .nav a:hover { border-color: var(--gold); color: var(--gold); text-decoration: none; }
+    .kpis { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); margin-bottom: 32px; }
+    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+    .kpi .label { font: 600 11px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+    .kpi .val { font-size: 28px; font-weight: 700; margin: 10px 0 4px; letter-spacing: -0.02em; }
+    .kpi .val.gold { color: var(--gold); }
+    .kpi .val.cyan { color: var(--cyan); }
+    .kpi .val.green { color: var(--green); }
+    .kpi .note { font-size: 12.5px; color: var(--muted); }
+    section { margin-bottom: 40px; }
+    h2 { display: flex; align-items: center; gap: 10px; font-size: 22px; margin: 0 0 14px; letter-spacing: -0.015em; }
+    h2 .tag { font: 600 11px/1 var(--mono); padding: 4px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); color: var(--gold); }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; }
+    .wave { display: grid; grid-template-columns: 165px 1fr 95px; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(38,42,58,0.65); }
+    .wave:last-child { border-bottom: none; }
+    .wave-name { font: 600 13px/1.3 var(--mono); color: var(--text); }
+    .wave-track { display: flex; gap: 6px; background: var(--surface-2); border-radius: 8px; padding: 6px; min-height: 36px; align-items: center; }
+    .lane { flex: 1; padding: 5px 10px; border-radius: 6px; font: 600 12px/1.2 var(--mono); background: rgba(92,225,230,0.16); color: var(--cyan); border: 1px solid rgba(92,225,230,0.35); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lane.spine { background: var(--gold-dim); color: var(--gold); border-color: rgba(229,184,91,0.4); }
+    .wave-meta { font: 500 12px/1 var(--mono); color: var(--muted); text-align: right; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { text-align: left; padding: 12px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { font: 600 11px/1 var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    code { font-family: var(--mono); font-size: 12px; background: var(--surface-2); padding: 2px 6px; border-radius: 5px; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font: 700 11px/1 var(--mono); text-transform: uppercase; }
+    .badge.pass { background: rgba(74,222,128,0.14); color: var(--green); border: 1px solid rgba(74,222,128,0.35); }
+    .badge.gold { background: var(--gold-dim); color: var(--gold); border: 1px solid rgba(229,184,91,0.4); }
+    .badge.cyan { background: var(--cyan-dim); color: var(--cyan); border: 1px solid rgba(92,225,230,0.35); }
+    .grid-2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+    .grid-3 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    .highlight { border-left: 3px solid var(--gold); }
+    .highlight.cyan { border-left-color: var(--cyan); }
+    .highlight h3 { margin: 0 0 6px; font-size: 16px; }
+    .highlight p { margin: 0; color: var(--muted); font-size: 13.5px; }
+    .gallery { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    figure { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; cursor: zoom-in; transition: transform 140ms ease, border-color 140ms ease; }
+    figure:hover { transform: translateY(-2px); border-color: var(--gold); }
+    figure img { width: 100%; height: 240px; object-fit: cover; display: block; background: #07080b; }
+    figcaption { padding: 12px 14px; font-size: 13px; color: var(--muted); }
+    figcaption strong { color: var(--text); display: block; margin-bottom: 2px; }
+    .lightbox { position: fixed; inset: 0; background: rgba(5,6,10,0.92); display: none; align-items: center; justify-content: center; flex-direction: column; padding: 24px; z-index: 999; cursor: zoom-out; }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 94vw; max-height: 82vh; border-radius: 12px; border: 1px solid var(--border); }
+    .lightbox p { color: var(--muted); margin-top: 12px; font-size: 14px; max-width: 72ch; text-align: center; }
+    footer { border-top: 1px solid var(--border); padding-top: 22px; margin-top: 40px; color: var(--muted); font: 500 12.5px/1.5 var(--mono); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="eyebrow">AMOK + Moonshot &bull; 150% Review &bull; 2027-01-02</div>
+      <h1>Jungle Rock Face Moonshot — Zero Texture Bytes, Infinite Zoom</h1>
+      <p class="subtitle">Inspired by Chris Hodgson's 2016 Substance Designer <em>Jungle Rock Face</em> (<code>lZ5EY</code>), we inverted the 2D baked-texel obligation into a pure-Rust + zero-binding <code>naga</code>-gated WGSL real-time 3D cliff stack: decoupled Height-Softened volcanic slate strata, crevice-seeking pipe-model 3D vines with wind-swaying hanging tendrils, analytic cordate <code>Leaf B</code> / palmate <code>Leaf A</code> / 5-petal crimson <code>Flower</code> cards, fuzzy bryophyte moss, and <code>32 B</code> <code>Grist</code> epiphytes — running at <strong>70.8 FPS (14.12 ms p50)</strong> on Apple M5 Metal in <strong>0.96 MiB</strong> total GPU memory.</p>
+      <nav class="nav">
+        <a href="#waves">Amdahl Waves</a>
+        <a href="#gallery">Metal Renders</a>
+        <a href="#metrics">Verified Metrics</a>
+        <a href="#gaps">Zero-Gap Audit</a>
+        <a href="#beyond">Beyond Substance</a>
+        <a href="#parking">Parking Lot</a>
+      </nav>
+    </header>
+
+    <section class="kpis">
+      <div class="kpi"><div class="label">Material Texture VRAM</div><div class="val gold">0 B</div><div class="note">Zero raster atlases; infinite macro zoom</div></div>
+      <div class="kpi"><div class="label">Apple M5 Frame p50</div><div class="val cyan">14.12 ms</div><div class="note">70.8 FPS (min 12.14 ms; 2.88&times; faster)</div></div>
+      <div class="kpi"><div class="label">Total GPU Buffers</div><div class="val green">0.96 MiB</div><div class="note">1,003,416 B meshes + instances + uniforms</div></div>
+      <div class="kpi"><div class="label">Wet vs Dry Darkening</div><div class="val gold">-28.82%</div><div class="note">Rock-only linear luma (0.1444 &rarr; 0.1028)</div></div>
+      <div class="kpi"><div class="label">Open P0 / P1 Gaps</div><div class="val green">0 / 0</div><div class="note">1 P0 + 5 P1 closed via Kintsugi</div></div>
+    </section>
+
+    <section id="waves">
+      <h2><span class="tag">AMDAHL</span> Parallel Execution Waves</h2>
+      <div class="card">
+        <div class="wave"><div class="wave-name">Wave 0 &bull; Spine</div><div class="wave-track"><div class="lane spine">S0: Ecosystem Map + Worktree + Frozen ABIs</div></div><div class="wave-meta">serial</div></div>
+        <div class="wave"><div class="wave-name">Wave 1 &bull; Blitz</div><div class="wave-track"><div class="lane">S1: jungle_flora</div><div class="lane">S2: jungle_rock</div><div class="lane">S3: jungle_vines</div></div><div class="wave-meta">N = 3</div></div>
+        <div class="wave"><div class="wave-name">Wave 2 &bull; Proof</div><div class="wave-track"><div class="lane spine">S4: wire lib.rs + naga gate + jungle_rock_live</div></div><div class="wave-meta">Metal 1280&times;720</div></div>
+        <div class="wave"><div class="wave-name">Wave 3 &bull; Kintsugi</div><div class="wave-track"><div class="lane">K1/F2: Rock Fuzz+Perf</div><div class="lane">K2/F1: Heart LeafB</div><div class="lane">F3: Smooth Vines</div></div><div class="wave-meta">N = 3 (2.88&times;)</div></div>
+        <div class="wave"><div class="wave-name">Wave 4 &bull; Close</div><div class="wave-track"><div class="lane spine">GAP_AUDITOR (0 open P0/P1) + review.html + PR</div></div><div class="wave-meta">complete</div></div>
+      </div>
+    </section>
+
+    <section id="gallery">
+      <h2><span class="tag">PROOF</span> Real Apple M5 Metal Renders (<code>material_texture_bytes = 0 B</code>)</h2>
+      <div class="gallery">
+        <figure data-caption="6-stage live GPU layer progression mirroring Hodgson's Substance Designer breakdown: Base Rock -> + Sediment -> + Wet Runoff -> + Moss -> + Crevice-Hugging 3D Vines -> + Analytic Leaf A/B/Flower & 32 B Grist Epiphytes.">
+          <img src="./assets/jungle_rock_sequence_strip.png" alt="6-Stage Layer Progression Strip" />
+          <figcaption><strong>6-Stage Live GPU Layer Progression</strong>Exact Hodgson sequence, zero baked textures</figcaption>
+        </figure>
+        <figure data-caption="Hero 1280x720 Metal capture: decoupled dark volcanic slate strata, burnt-umber crevice sediment, wet runoff sheen, feathered forest moss, smooth dark umber vines hugging real cracks, cordate Leaf B hearts, palmate Leaf A, velvety crimson flowers, and 32 B Grist epiphytes (14.12 ms p50, 0.96 MiB).">
+          <img src="./assets/jungle_rock_hero.png" alt="Jungle Rock Face Hero Render" />
+          <figcaption><strong>Hero Render (1280&times;720, 70.8 FPS)</strong>Decoupled cliff + 3D crevice vines + analytic flora</figcaption>
+        </figure>
+        <figure data-caption="0.44 m macro close-up proving infinite-zoom analytic crispness at 0 texture bytes: velvety crimson 5-petal blossom with golden stamens, cordate heart-shaped veined Leaf B, palmate Leaf A, fuzzy moss, smooth dark vines, and gleaming faceted 32 B Grist quartz specks.">
+          <img src="./assets/jungle_rock_macro_zoom.png" alt="Macro Close-Up Infinite Zoom" />
+          <figcaption><strong>Macro Zoom (0.44 m, 0 B Atlases)</strong>Crisp veins, stamens, fuzzy moss &amp; faceted quartz</figcaption>
+        </figure>
+        <figure data-caption="Live runtime wetness toggle on the exact same cliff: WET = 0.0 DRY (left) vs WET = 1.0 SOAKED (right). Rock-only linear luminance drops -28.82% (0.1444 -> 0.1028) while slick wet rock ledges catch sharp Fresnel/GGX sheen.">
+          <img src="./assets/jungle_rock_wet_ab.png" alt="Dry vs Wet Runoff A/B Toggle" />
+          <figcaption><strong>Live Wetness A/B (<code>wet = 0.0</code> vs <code>1.0</code>)</strong>-28.82% rock-only linear luma + slick wet sheen</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="metrics">
+      <h2><span class="tag">RECEIPT</span> Verified Hardware &amp; Geometry Stats</h2>
+      <div class="card" style="overflow-x:auto">
+        <table>
+          <thead><tr><th>Metric</th><th>Value</th><th>Notes</th></tr></thead>
+          <tbody>
+            <tr><td>Adapter / Backend / Resolution</td><td><code>Apple M5</code> / <code>Metal</code> / <code>1280&times;720</code></td><td><code>4</code> warmup / <code>16</code> timed frames</td></tr>
+            <tr><td>Frame <code>min</code> / <code>p50</code> / <code>p99</code></td><td><code>12.14</code> / <code>14.12</code> / <code>17.97 ms</code></td><td><code>2.88&times;</code> faster after Kintsugi <code>F2-Rock</code> ALU cut</td></tr>
+            <tr><td>Sampled Material Texture VRAM</td><td><code>0 B</code></td><td>Offscreen color+depth targets only</td></tr>
+            <tr><td>Total GPU Mesh + Instance + Uniform</td><td><code>1,003,416 B</code> (<code>0.96 MiB</code>)</td><td>All rock, vine, card, and epiphyte buffers</td></tr>
+            <tr><td>Rock Mesh / Vines</td><td><code>38,400</code> tris / <code>667</code> nodes (<code>8,076</code> tris)</td><td>Continuous welded chains + closed tapered tips</td></tr>
+            <tr><td>Analytic Botanical Cards</td><td><code>548</code> (<code>A=59, B=387, Flw=72, Moss=30</code>)</td><td><code>0</code> moss cards on hanging tendrils</td></tr>
+            <tr><td><code>32 B</code> <code>Grist</code> Epiphytes</td><td><code>273</code> (<code>8,736 B</code>)</td><td>Exact <code>foreplay-iguazu</code> PR <code>#1151</code> ABI</td></tr>
+            <tr><td>Tests &amp; <code>naga</code> CI Wall</td><td><code>21/21</code> lib + <code>7/7</code> <code>wgsl_validate</code></td><td><code>0.01s</code> + <code>0.03s</code>, zero warnings</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="gaps">
+      <h2><span class="tag">AUDIT</span> Zero-Gap Ledger (1 P0 + 5 P1 Closed)</h2>
+      <div class="card" style="overflow-x:auto">
+        <table>
+          <thead><tr><th>ID</th><th>Sev</th><th>Defect Found</th><th>Kintsugi Fix</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><code>P0-1</code></td><td><span class="badge gold">P0</span></td><td>Centered rock <code>[-1.3..1.3]</code> vs uncentered vine probe <code>[0..2.6]</code> floated vines/cards</td><td>Shifted probe to <code>[x-CLIFF_W/2, y-CLIFF_H/2]</code></td><td><span class="badge pass">CLOSED</span></td></tr>
+            <tr><td><code>P1-1</code></td><td><span class="badge gold">P1</span></td><td><code>LeafB</code> inverted basal notch turned hearts into diamonds</td><td>Fixed sinus SDF cutout (<code>y_at_x0 &gt; y_at_lobe + 0.12</code> across all 4 variants)</td><td><span class="badge pass">CLOSED</span></td></tr>
+            <tr><td><code>P1-2</code></td><td><span class="badge gold">P1</span></td><td><code>vor_f1 * 62.0</code> moss bump &amp; 12-lobe <code>MossTuft</code> looked like bubble wrap/grapes</td><td>Replaced with warped anisotropic fBM velvet fuzz + asymmetric cushion</td><td><span class="badge pass">CLOSED</span></td></tr>
+            <tr><td><code>P1-3</code></td><td><span class="badge gold">P1</span></td><td>Unwelded vine edges caused bamboo kinks, blunt tips &amp; pale khaki bark</td><td>Parallel-transport welded chains, smooth UV seams, closed apex tips, dark umber bark</td><td><span class="badge pass">CLOSED</span></td></tr>
+            <tr><td><code>P1-4</code></td><td><span class="badge gold">P1</span></td><td><code>1.65&times;</code> epiphyte sticker inflation, mismatched sun color, moss on tendrils</td><td>Natural <code>1.0&times;</code> scale, matched sun RGB, guarded <code>hanging &lt;= 0.12</code></td><td><span class="badge pass">CLOSED</span></td></tr>
+            <tr><td><code>P1-5</code></td><td><span class="badge gold">P1</span></td><td><code>wet_darken_pct</code> included sRGB foliage/specular; bare <code>texture_bytes: 0</code></td><td>Rock-only linear-decoded luma (<code>-28.82%</code>) + <code>material_texture_bytes: 0</code></td><td><span class="badge pass">CLOSED</span></td></tr>
+            <tr><td><code>P2-1..3</code></td><td><span class="badge cyan">P2</span></td><td><code>40.69 ms</code> ALU spike, <code>pow(..., 64)</code>, <code>0.10</code> wet lacquer floor</td><td><code>5–6&times;</code> fewer <code>vnoise</code> + early-out (<code>14.12 ms</code>, <code>2.88&times;</code>), mults, <code>0.14</code> floor</td><td><span class="badge pass">CLOSED</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="beyond">
+      <h2><span class="tag">MOAT</span> Why This Beats a 2016 Substance Graph</h2>
+      <div class="grid-2">
+        <div class="card highlight"><h3>True 3D Crevice-Seeking Vines &amp; Wind</h3><p>Replaces Hodgson's 5-stage 2D Tile Sampler mask chain with pipe-model <code>r^2.3</code> branching tubes that hug actual cracks, drop free-hanging tendrils that sway live in wind, and never tile across a 100 m cliff.</p></div>
+        <div class="card highlight cyan"><h3>0-Byte Infinite Macro Zoom + Live Runoff</h3><p>Replaces three static <code>512&times;512</code> raster atlases and baked roughness with analytic <code>jf_eval_flora</code> cards (veins, stamens, SSS translucency) and live <code>wet = 0..1</code> runoff darkening (<code>-28.82%</code>).</p></div>
+      </div>
+    </section>
+
+    <section id="parking">
+      <h2><span class="tag">HONEST</span> Parking Lot</h2>
+      <div class="card">
+        <ul style="margin:0;padding-left:18px;color:var(--muted)">
+          <li>Per-variant curved card meshes (<code>16</code> tiny buffers instead of shared variant-0 curl).</li>
+          <li>Fork-junction fillet geometry &amp; steeper <code>LeafB</code> lateral vein sweep polish.</li>
+          <li>Stream <code>EpiphyteGrain</code> directly into Foreplay's Fernbank cliff scene via <code>foreplay-iguazu</code> PR <code>#1151</code>.</li>
+          <li>Couple live <code>wetness</code> uniform to <code>mapsynth::events</code> virtual-pipe water flow for real-time storm soaking/drying.</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer>
+      <span>Generated by <strong>AMOK + Moonshot Orchestrator</strong> &bull; Offline self-contained HTML</span>
+      <span>Run: <code>docs/amok/jungle-rock-150/review.html</code></span>
+    </footer>
+  </div>
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true"><img id="lb-img" alt="" /><p id="lb-cap"></p></div>
+  <script>
+    const lb = document.getElementById('lightbox'), lbImg = document.getElementById('lb-img'), lbCap = document.getElementById('lb-cap');
+    document.querySelectorAll('.gallery figure').forEach(fig => fig.addEventListener('click', () => {
+      const img = fig.querySelector('img'); lbImg.src = img.src; lbImg.alt = img.alt; lbCap.textContent = fig.dataset.caption || img.alt; lb.classList.add('open');
+    }));
+    lb.addEventListener('click', () => lb.classList.remove('open'));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('open'); });
+  </script>
+</body>
+</html>

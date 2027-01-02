@@ -1,0 +1,22 @@
+{
+  "adapter": "Apple M5",
+  "backend": "Metal",
+  "resolution": [1280, 720],
+  "material_texture_bytes": 0,
+  "material_texture_note": "0 sampled material/atlas textures; GPU allocates only offscreen color+depth render targets.",
+  "wet_measure_note": "lum_dry and lum_wet measure rock-only linear luminance (LAYER_ALL, no vines/flora, post-ACES decoded from sRGB).",
+  "warmup_frames": 4,
+  "timed_frames": 16,
+  "frame_ms": { "min": 12.1373, "p50": 14.1227, "p99": 17.9723 },
+  "rock_tris": 38400,
+  "vine_nodes": 667,
+  "vine_tris": 8076,
+  "card_instances": 548,
+  "card_counts_by_kind": { "leaf_a": 59, "leaf_b": 387, "flower": 72, "moss_tuft": 30 },
+  "epiphyte_instances": 273,
+  "epiphyte_bytes": 8736,
+  "total_gpu_mesh_and_uniform_bytes": 1003416,
+  "lum_dry": 0.14442,
+  "lum_wet": 0.10279,
+  "wet_darken_pct": 28.82
+}
